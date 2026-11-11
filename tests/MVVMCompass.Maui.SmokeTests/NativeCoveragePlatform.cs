@@ -3,7 +3,6 @@ namespace MVVMCompass.Sample;
 // Platform observations stay in the sample; the library has no test-only public hooks.
 internal static class NativeCoveragePlatform
 {
-    [System.Diagnostics.CodeAnalysis.DynamicDependency("SendTapped", typeof(TapGestureRecognizer))]
     internal static void TapPopupOverlay(ContentPage page)
     {
         var layout = (Layout)page.Content!;
@@ -22,8 +21,7 @@ internal static class NativeCoveragePlatform
         // MAUI gesture delivery after checking the handled native overlay. Synthetic UITouch
         // is unavailable, so Apple/Windows use MAUI's platform gesture-delivery method.
         if (!Visible(overlay) || Bounds(overlay).Width <= 0) throw new InvalidOperationException("Popup overlay is not handled.");
-        typeof(TapGestureRecognizer).GetMethod("SendTapped", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(overlay.GestureRecognizers.OfType<TapGestureRecognizer>().Single(), [overlay, (Func<IElement?, Point?>)(_ => new(4, 4))]);
+        overlay.GestureRecognizers.OfType<TapGestureRecognizer>().Single().SendTapped(overlay, _ => new(4, 4));
 #endif
     }
 

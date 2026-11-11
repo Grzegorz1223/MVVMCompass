@@ -13,24 +13,24 @@ User presses a tab or flyout item ────────────► MVVMCo
                                           Target ViewModel + View
 ```
 
-**.NET 10 · .NET MAUI · Version 1.2.1 · [MIT](https://github.com/Grzegorz1223/MVVMCompass/blob/main/LICENSE)**
+**.NET 11 · .NET MAUI · Version 1.3.0 · [MIT](https://github.com/Grzegorz1223/MVVMCompass/blob/main/LICENSE)**
 
-Install from [NuGet.org](https://www.nuget.org/packages/MVVMCompass.Maui). Package and symbol archives are also available from [GitHub Releases](https://github.com/Grzegorz1223/MVVMCompass/releases).
+Install version 1.3.0 for .NET 11 from [NuGet.org](https://www.nuget.org/packages/MVVMCompass.Maui/1.3.0). Package and symbol archives are also available from [GitHub Releases](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.3.0). Applications targeting .NET 10 should use [version 1.2.1](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.2.1).
 
 | Package | Purpose |
 | --- | --- |
 | **MVVMCompass.Maui** | Navigation through ViewModels, tabs, flyouts, toolbars, modals, popups, and windows. Includes Core. |
 | **MVVMCompass.Core** | Portable navigation coordination, lifetimes, and ownership without a MAUI dependency. Install `MVVMCompass.Core` for Core-only applications. |
 
-Install in your .NET 10 MAUI app:
+Install in your .NET 11 MAUI app:
 
 ```sh
-dotnet add package MVVMCompass.Maui --version 1.2.1
+dotnet add package MVVMCompass.Maui --version 1.3.0
 ```
 
-For Core-only applications, install `MVVMCompass.Core` version `1.2.1`. Keep any direct Core and MAUI package references on the same version.
+For Core-only applications, install `MVVMCompass.Core` version `1.3.0`. Keep any direct Core and MAUI package references on the same version.
 
-Version 1.2.1 requires MAUI Controls 10.0.130 or later, Community Toolkit 16.0.0 or later, and MVVM Toolkit 8.4.2 or later. Update direct references in your application to meet those minimums. For .NET 10, use MAUI 10 and Community Toolkit 16; Community Toolkit 17 requires .NET 11. Review the [Toolkit 16 migration notes](https://github.com/CommunityToolkit/Maui/releases/tag/16.0.0) for popup styling, theme defaults, dismissal/cancellation, and Android modal inset changes.
+Version 1.3.0 requires .NET 11, MAUI Controls 11.0.10 or later, Community Toolkit 17.0.0 or later, and MVVM Toolkit 8.4.2 or later. Update application target frameworks and direct package references together. The repository pins SDK 11.0.100. Android requires API 24 (Android 7.0) or later; iOS requires 15.0 or later. Mac Catalyst applications require 17.0 (macOS 14) or later, and Windows requires Windows 10 version 1809 or later. Review the [Toolkit 17 migration notes](https://github.com/CommunityToolkit/Maui/releases/tag/17.0.0) for its platform and control behavior changes.
 
 [ViewModel navigation](#navigate-from-a-viewmodel) · [Tabs and flyouts](#tabs-rails-and-flyouts) · [Custom toolbar](#a-toolbar-that-stays-in-place) · [Sample app](#try-the-sample)
 
@@ -346,7 +346,7 @@ These settings are independent. Defaults remain `Lazy`, `WithinTab`, and `Standa
 
 For custom desktop chrome, `TabBarContent` replaces the entire selector row, `TabBarHeight` controls its height, and `IsTabBarVisible` removes its layout space. Custom row input belongs to the app; use each item's `SelectCommand` or scoped `Select(id)`. `IsTabBarEnabled` controls the built-in selector without disabling trailing controls. `LeadingContent`, `LeadingContentWidth`, and `IsLeadingContentVisible` add a body rail below full-width shared content. `BodyRowOverlayContent` covers that rail and detail body together. All slots retain the container's binding context.
 
-The library's minimum package dependencies are MAUI Controls 10.0.130, Community Toolkit 16.0.0 and MVVM Toolkit 8.4.2. The sample uses the same versions. Its first tabs entry demonstrates shared history and eager roots, while the independent-history entry demonstrates the defaults.
+The library's minimum package dependencies are MAUI Controls 11.0.10, Community Toolkit 17.0.0 and MVVM Toolkit 8.4.2. The sample uses the same versions. Its first tabs entry demonstrates shared history and eager roots, while the independent-history entry demonstrates the defaults.
 
 In 1.2.0, `BodyTemplate` accepts a MAUI `ControlTemplate` containing a `ContentPresenter`. It frames the tab strip, shared content, rail and detail together, leaving the header, footer and full-container overlay outside. The application supplies the border, background, corners, shadow and outer margin in that template. Set it to `null` to restore the original unframed layout without recreating destinations. `DetailMargin` insets only the detail presenter; shared content, the rail and overlays keep their bounds.
 
@@ -716,7 +716,7 @@ Open **[MVVMCompass.Sample.slnx](https://github.com/Grzegorz1223/MVVMCompass/blo
 <details>
 <summary>Build, test, and create local packages</summary>
 
-Use [global.json](https://github.com/Grzegorz1223/MVVMCompass/blob/main/global.json)'s SDK. The root solution contains libraries and tests; the sample has its own solution.
+Use [global.json](https://github.com/Grzegorz1223/MVVMCompass/blob/main/global.json)'s .NET SDK and workload set, both pinned to 11.0.100. The root solution contains libraries and tests; the sample has its own solution. Install `maui-ios` as well to build the sample's iOS target on macOS.
 
 ```sh
 dotnet workload install maui-android
@@ -724,7 +724,7 @@ dotnet restore MVVMCompass.slnx --locked-mode
 dotnet build MVVMCompass.slnx --no-restore -c Release
 dotnet test --solution MVVMCompass.slnx --no-build --no-restore -c Release
 
-dotnet build samples/MVVMCompass.Sample/MVVMCompass.Sample.csproj -f net10.0-android -c Debug
+dotnet build samples/MVVMCompass.Sample/MVVMCompass.Sample.csproj -f net11.0-android -c Debug
 
 dotnet pack src/MVVMCompass.Core -c Release -o ./artifacts/packages
 dotnet pack src/MVVMCompass.Maui -c Release -o ./artifacts/packages

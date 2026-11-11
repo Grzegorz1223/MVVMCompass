@@ -5,8 +5,6 @@
     <PackageTags>mvvm;navigation;maui;viewmodel;dependency-injection</PackageTags>
     <PackageReleaseNotes>https://github.com/Grzegorz1223/MVVMCompass/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <EnablePackageValidation>true</EnablePackageValidation>
-    <EnableStrictModeForCompatibleTfms>true</EnableStrictModeForCompatibleTfms>
-    <EnableStrictModeForCompatibleFrameworksInPackage>true</EnableStrictModeForCompatibleFrameworksInPackage>
   </PropertyGroup>
   <PropertyGroup Condition="'$(IsPackable)' == 'true' and '$(NavigationPublicRelease)' == 'true'">
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);ValidateNavigationReleaseSourceLink</TargetsForTfmSpecificBuildOutput>

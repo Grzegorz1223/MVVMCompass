@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+- Moved Core, MAUI, tests and the sample to .NET 11, with SDK and workload set 11.0.100 and C# 15. Core targets `net11.0`; MAUI targets `net11.0` and `net11.0-android`. Applications targeting .NET 10 should remain on MVVMCompass 1.2.1.
+- Updated MAUI Controls from 10.0.130 to 11.0.10 and Community Toolkit from 16.0.0 to 17.0.0. Aligned the sample and refreshed dependency lock files. MVVM Toolkit remains at 8.4.2.
+- Raised the Android minimum from API 23 to API 24 (Android 7.0), matching MAUI 11 and Toolkit 17. Mac Catalyst applications require 17.0 (macOS 14); iOS 15.0 and Windows 10 version 1809 remain the minimums for those platforms.
+- Preserved the MVVMCompass API. MAUI view types additionally inherit `ISafeAreaElement` from MAUI 11; refreshed the API baseline and updated tap-delivery test helpers to use MAUI's public API.
+- Use standard package compatibility validation, allowing platform-specific additions such as Android's generated `Resource` type while checking shared APIs for compatibility.
+- Applications must update target frameworks and direct MAUI/Toolkit references together. Review the [Toolkit 17 migration notes](https://github.com/CommunityToolkit/Maui/releases/tag/17.0.0) for its platform requirements and control behavior changes.
+
 ## 1.2.1
 
 - Updated MAUI Controls from 10.0.120 to 10.0.130 and Community Toolkit from 15.0.1 to 16.0.0, the latest stable releases compatible with .NET 10 as of 2026-11-11. Aligned the sample and refreshed dependency lock files.

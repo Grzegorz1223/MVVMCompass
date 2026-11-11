@@ -251,7 +251,6 @@ public sealed partial class UnifiedNavigationTests
         var result = await showing.WaitAsync(TimeSpan.FromSeconds(10), Token);
         Assert.Equal(outsideTap, result.WasDismissedByTappingOutsideOfPopup);
         Assert.False(result.HasResult); Assert.True(popup.ViewModel.Resource.Disposed);
-        void DeliverTap() => typeof(TapGestureRecognizer).GetMethod("SendTapped", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(tap, [overlay, (Func<Microsoft.Maui.IElement?, Microsoft.Maui.Graphics.Point?>)(_ => new(-1, -1))]);
+        void DeliverTap() => tap.SendTapped(overlay, _ => new(-1, -1));
     }
 }
