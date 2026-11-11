@@ -303,6 +303,7 @@ internal static class PopupOwnership
 
         internal bool HasResult;
         private bool IsRegistered => Models.Any(model => model.NavigationBinding != null);
+        private bool IsEndingExternally => terminalReason is DismissalReason.RootReplaced or DismissalReason.WindowClosed;
         internal async Task<PopupNavigationResult<TResult>> ShowAsync<TResult>(CancellationToken cancellationToken,
             CommunityToolkit.Maui.IPopupOptions? options, Func<ModalPresentationScope>? observe)
         {
@@ -319,7 +320,7 @@ internal static class PopupOwnership
                 var displayed = new ShowNavigation(this) { Inner = state.Window.Navigation }
                     .ShowPopupAsync<TResult>(view, presentationOptions, token: wait.Token);
                 await Task.WhenAny(displayed, external.Task);
-                if (external.Task.IsCompletedSuccessfully)
+                if (external.Task.IsCompletedSuccessfully || IsEndingExternally)
                 {
                     var reason = await external.Task;
                     await CleanupAsync(reason);
@@ -358,7 +359,7 @@ internal static class PopupOwnership
             if (view is Popup popup && Models.Any(model => model.NavigationBinding != null)
                 && page is ContentPage { Content: Layout layout })
             {
-                // Toolkit 15's public visual tree has an overlay followed by the popup border.
+                // Toolkit's public visual tree has an overlay followed by the popup border.
                 // Keep its layout, shape, accessibility and result machinery; own only dismissal input.
                 var overlay = layout.Children.OfType<BoxView>().SingleOrDefault();
                 var border = layout.Children.OfType<Border>().SingleOrDefault();
@@ -412,6 +413,7 @@ internal static class PopupOwnership
                 async Task<bool> CloseAndCompleteAsync()
                 {
                     try { await close(); await CleanupAsync(nativeBackRequested ? DismissalReason.Back : DismissalReason.DialogClosed); signal.TrySetResult(); }
+                    catch (PopupNavigationException error) { signal.TrySetException(error.InnerException!); }
                     catch (Exception error) { signal.TrySetException(error); }
                     return true;
                 }
@@ -500,7 +502,13 @@ internal static class PopupOwnership
 
         private async void Closed(object? sender, EventArgs args)
         {
-            try { await CleanupAsync(DismissalReason.DialogClosed); }
+            try
+            {
+                // Toolkit 16 reports root removal for every popup independently. The window's
+                // teardown must still finish inner sessions before starting outer cleanup.
+                if (IsEndingExternally) await external.Task;
+                await CleanupAsync(DismissalReason.DialogClosed);
+            }
             catch (Exception error) { NavigationDiagnostics.Report(error, "Popup cleanup"); }
             finally { if (!showing) Finish(); }
         }
@@ -534,10 +542,22 @@ internal static class PopupOwnership
 
         private sealed class CloseNavigation(Session session) : NavigationProxy
         {
-            protected override Task<Page> OnPopModal(bool animated) =>
-                session.IsRegistered && MauiNavigationHostFactory.Find(session.state.Window) is { } host
-                    ? host.RunPopupOperationAsync(() => PopCoreAsync(animated), session.closeToken, joinCurrentOperation: true)
-                    : PopCoreAsync(animated);
+            protected override async Task<Page> OnPopModal(bool animated)
+            {
+                try
+                {
+                    return session.IsRegistered && MauiNavigationHostFactory.Find(session.state.Window) is { } host
+                        ? await host.RunPopupOperationAsync(() => PopCoreAsync(animated), session.closeToken, joinCurrentOperation: true)
+                        : await PopCoreAsync(animated);
+                }
+                catch (Exception error) when (error is not (OperationCanceledException or InvalidPopupOperationException))
+                {
+                    // Toolkit 16 swallows other navigation exceptions and reports a successful
+                    // close. Carry the failure through its cancellation path, then unwrap it at
+                    // our close boundary so guards, native vetoes and caller errors keep their types.
+                    throw new PopupNavigationException(error);
+                }
+            }
 
             private async Task<Page> PopCoreAsync(bool animated)
             {
@@ -574,5 +594,8 @@ internal static class PopupOwnership
                 finally { session.Popping = false; }
             }
         }
+
+        private sealed class PopupNavigationException(Exception error)
+            : OperationCanceledException("Popup navigation did not complete.", error);
     }
 }

@@ -11,8 +11,8 @@
     <RootNamespace>MVVMCompass.Sample</RootNamespace>
     <UseMaui>true</UseMaui>
     <SingleProject>true</SingleProject>
-    <MauiVersion>10.0.120</MauiVersion>
-    <ToolkitVersion Condition="'$(ToolkitVersion)' == ''">15.0.1</ToolkitVersion>
+    <MauiVersion>10.0.130</MauiVersion>
+    <ToolkitVersion Condition="'$(ToolkitVersion)' == ''">16.0.0</ToolkitVersion>
     <MauiXamlInflator>SourceGen</MauiXamlInflator>
     <ApplicationTitle>MVVMCompass Sample</ApplicationTitle>
     <ApplicationId>dev.mvvmcompass.sample</ApplicationId>

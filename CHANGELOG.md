@@ -1,6 +1,14 @@
 # Changelog
 
-## 1.2.0 (unreleased)
+## 1.2.1
+
+- Updated MAUI Controls from 10.0.120 to 10.0.130 and Community Toolkit from 15.0.1 to 16.0.0, the latest stable releases compatible with .NET 10 as of 2026-11-11. Aligned the sample and refreshed dependency lock files.
+- Updated test dependencies to xUnit MTP v2 4.0.3. MVVM Toolkit remains at 8.4.2 and Microsoft.Testing.Platform.MSBuild at 2.5.2, their latest stable versions.
+- Kept the .NET 10 target frameworks and existing MVVMCompass API. Applications with direct MAUI or Toolkit references must raise them to at least the new dependency versions.
+- Adapted popup integration to Toolkit 16 so rejected guards, guard failures and native dismissal vetoes preserve the live popup and remain retryable. Root and window teardown retain inner-to-outer cleanup ordering when Toolkit reports popup removal independently.
+- Community Toolkit 16 changes popup defaults and dismissal behavior: styles can now supply previously local defaults, unset popup backgrounds follow the theme, and removal through navigation completes popup waits. Applications using Toolkit controls should review its [16.0.0 migration notes](https://github.com/CommunityToolkit/Maui/releases/tag/16.0.0), including popup cancellation and Android modal insets.
+
+## 1.2.0
 
 - Added opt-in eager tab initialization, detail navigation above tabs, and retained tab-switch compatibility callbacks, preserving existing tab and flyout defaults.
 - Added public tab metadata, independent activity indicators, custom tab rows, body rails, and body-row overlays. Retained destination root views are available as read-only metadata and cleared when released.

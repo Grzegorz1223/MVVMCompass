@@ -33,6 +33,29 @@ public sealed partial class UnifiedNavigationTests
     }
 
     [Fact]
+    public Task Popup_guard_failure_preserves_the_popup_and_can_be_retried() => OnRootUI(async () =>
+    {
+        var context = await Open<Leaf>();
+        var (popup, showing) = await OpenPopup((Leaf)context.Current!.ViewModel);
+        var error = new InvalidOperationException("popup guard failed");
+        popup.ViewModel.Guard = () => throw error;
+
+        var rejected = await popup.ViewModel.Navigation.ClosePopup(Token);
+
+        Assert.Equal(NavigationStatus.Failed, rejected.Status);
+        Assert.Same(error, rejected.Error);
+        Assert.False(popup.ViewModel.IsDismissed);
+        Assert.False(popup.ViewModel.Resource.Disposed);
+        Assert.False(showing.IsCompleted);
+        Assert.Single(context.Window.Navigation.ModalStack);
+
+        popup.ViewModel.Guard = null;
+        Success(await popup.ViewModel.Navigation.ClosePopup("retry", Token));
+        Assert.Equal("retry", (await Settle(showing)).Result);
+        Assert.Equal(1, popup.ViewModel.Dismissals);
+    });
+
+    [Fact]
     public Task Public_popup_origins_can_nest_but_covered_and_dismissed_origins_cannot_act() => OnRootUI(async () =>
     {
         var context = await Open<Leaf>();

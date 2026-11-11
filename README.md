@@ -13,7 +13,7 @@ User presses a tab or flyout item ────────────► MVVMCo
                                           Target ViewModel + View
 ```
 
-**.NET 10 · .NET MAUI · Version 1.1.0 · [MIT](https://github.com/Grzegorz1223/MVVMCompass/blob/main/LICENSE)**
+**.NET 10 · .NET MAUI · Version 1.2.1 · [MIT](https://github.com/Grzegorz1223/MVVMCompass/blob/main/LICENSE)**
 
 Install from [NuGet.org](https://www.nuget.org/packages/MVVMCompass.Maui). Package and symbol archives are also available from [GitHub Releases](https://github.com/Grzegorz1223/MVVMCompass/releases).
 
@@ -25,10 +25,12 @@ Install from [NuGet.org](https://www.nuget.org/packages/MVVMCompass.Maui). Packa
 Install in your .NET 10 MAUI app:
 
 ```sh
-dotnet add package MVVMCompass.Maui --version 1.1.0
+dotnet add package MVVMCompass.Maui --version 1.2.1
 ```
 
-For Core-only applications, install `MVVMCompass.Core` version `1.1.0`. Keep any direct Core and MAUI package references on the same version.
+For Core-only applications, install `MVVMCompass.Core` version `1.2.1`. Keep any direct Core and MAUI package references on the same version.
+
+Version 1.2.1 requires MAUI Controls 10.0.130 or later, Community Toolkit 16.0.0 or later, and MVVM Toolkit 8.4.2 or later. Update direct references in your application to meet those minimums. For .NET 10, use MAUI 10 and Community Toolkit 16; Community Toolkit 17 requires .NET 11. Review the [Toolkit 16 migration notes](https://github.com/CommunityToolkit/Maui/releases/tag/16.0.0) for popup styling, theme defaults, dismissal/cancellation, and Android modal inset changes.
 
 [ViewModel navigation](#navigate-from-a-viewmodel) · [Tabs and flyouts](#tabs-rails-and-flyouts) · [Custom toolbar](#a-toolbar-that-stays-in-place) · [Sample app](#try-the-sample)
 
@@ -344,7 +346,7 @@ These settings are independent. Defaults remain `Lazy`, `WithinTab`, and `Standa
 
 For custom desktop chrome, `TabBarContent` replaces the entire selector row, `TabBarHeight` controls its height, and `IsTabBarVisible` removes its layout space. Custom row input belongs to the app; use each item's `SelectCommand` or scoped `Select(id)`. `IsTabBarEnabled` controls the built-in selector without disabling trailing controls. `LeadingContent`, `LeadingContentWidth`, and `IsLeadingContentVisible` add a body rail below full-width shared content. `BodyRowOverlayContent` covers that rail and detail body together. All slots retain the container's binding context.
 
-The library's minimum package dependencies are MAUI Controls 10.0.120, Community Toolkit 15.0.1 and MVVM Toolkit 8.4.2. The sample uses the same versions. Its first tabs entry demonstrates shared history and eager roots, while the independent-history entry demonstrates the defaults.
+The library's minimum package dependencies are MAUI Controls 10.0.130, Community Toolkit 16.0.0 and MVVM Toolkit 8.4.2. The sample uses the same versions. Its first tabs entry demonstrates shared history and eager roots, while the independent-history entry demonstrates the defaults.
 
 In 1.2.0, `BodyTemplate` accepts a MAUI `ControlTemplate` containing a `ContentPresenter`. It frames the tab strip, shared content, rail and detail together, leaving the header, footer and full-container overlay outside. The application supplies the border, background, corners, shadow and outer margin in that template. Set it to `null` to restore the original unframed layout without recreating destinations. `DetailMargin` insets only the detail presenter; shared content, the rail and overlays keep their bounds.
 
