@@ -40,10 +40,11 @@ internal sealed partial class MauiNavigationHost
     }
 
     internal async Task<NavigationOutcome<MauiNavigationRoot<NavigationContext>>> InitializeContentRootAsync(
-        Func<CancellationToken, Task<InitialRoot>> resolve, RegisteredScreenFactory registry, bool submitted)
+        Func<CancellationToken, Task<InitialRoot>> resolve, RegisteredScreenFactory registry, bool submitted,
+        CancellationToken cancellationToken = default, bool requireEmptyRoot = false)
     {
         NavigationDefinition? definition = null;
-        using var resolverCancellation = new CancellationTokenSource();
+        using var resolverCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         return await RunReplacementAsync(new NavigationRequest<object?>(null),
             ContentRootFactory(() => new NavigationContext(this, definition!, false), context => context.CreatePage()),
             async (entry, _, token) =>
@@ -75,7 +76,7 @@ internal sealed partial class MauiNavigationHost
                 if (selected == null) throw new InvalidOperationException("The initial-root resolver returned no root.");
                 definition = registry.Definition(selected.ViewModelType,
                     selected.Parameters == null ? null : new Dictionary<string, object>(selected.Parameters));
-            });
+            }, requireEmptyRoot: requireEmptyRoot);
     }
 
     private static void ObserveAbandonedResolution(Task task)
@@ -135,7 +136,7 @@ internal sealed partial class MauiNavigationHost
             using var gate = await RootOperationGate.EnterAsync(Window, operation.CancellationToken);
             if (IsClosed || scope.IsClosed) operation.Reject(NavigationStatus.InvalidOrigin);
             var parent = execution.Value;
-            var frame = new Execution(this, parent) { Committed = () => operation.HasCommitted };
+            var frame = new Execution(this, parent) { Committed = () => operation.HasCommitted, CancellationToken = operation.CancellationToken };
             execution.Value = frame;
             activeCancellation = linked;
             try { return await callback(operation); }

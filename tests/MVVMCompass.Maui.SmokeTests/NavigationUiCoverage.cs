@@ -132,7 +132,7 @@ internal sealed partial class UnifiedNativeCoverage
         var template = new DataTemplate(() =>
         {
             var label = new Label { HeightRequest = 64, Padding = new Thickness(16, 0), VerticalTextAlignment = TextAlignment.Center, BackgroundColor = Colors.LightBlue };
-            label.SetBinding(Label.TextProperty, nameof(NavigationItemContext.Title));
+            label.SetBinding(Label.TextProperty, Binding.Create(static (NavigationItemContext model) => model.Title));
             return label;
         });
         owner.SelectedFlyoutItemTemplate = owner.UnselectedFlyoutItemTemplate = template;
@@ -207,17 +207,17 @@ internal sealed partial class UnifiedNativeCoverage
                 screen.ToolbarLeadingTemplate = new DataTemplate(() =>
                 {
                     var button = StableButton("stable-leading");
-                    button.SetBinding(Button.CommandProperty, nameof(NavigationToolbar.LeadingCommand));
-                    button.SetBinding(SemanticProperties.DescriptionProperty, nameof(NavigationToolbar.LeadingText));
+                    button.SetBinding(Button.CommandProperty, Binding.Create(static (NavigationToolbar model) => model.LeadingCommand));
+                    button.SetBinding(SemanticProperties.DescriptionProperty, Binding.Create(static (NavigationToolbar model) => model.LeadingText));
                     return button;
                 });
                 definition.RightItemTemplate = new DataTemplate(() =>
                 {
                     var button = StableButton();
                     button.Text = "•";
-                    button.SetBinding(Button.CommandProperty, nameof(ToolbarButton.Command));
-                    button.SetBinding(Button.CommandParameterProperty, nameof(ToolbarButton.CommandParameter));
-                    button.SetBinding(SemanticProperties.DescriptionProperty, nameof(ToolbarButton.AccessibilityLabel));
+                    button.SetBinding(Button.CommandProperty, Binding.Create(static (ToolbarButton model) => model.Command));
+                    button.SetBinding(Button.CommandParameterProperty, Binding.Create(static (ToolbarButton model) => model.CommandParameter));
+                    button.SetBinding(SemanticProperties.DescriptionProperty, Binding.Create(static (ToolbarButton model) => model.AccessibilityLabel));
                     return button;
                 });
                 customCenter = new Grid { AutomationId = "stable-center", HeightRequest = 28 };
@@ -397,13 +397,16 @@ internal sealed partial class UnifiedNativeCoverage
         root.View.Toolbar.LeadingCommand.Execute(null);
         await Until(() => child.IsFlyoutOpen);
         var activeMenu = Descendants(root.View).OfType<NavigationSelector>().Single(selector => ReferenceEquals(selector.ItemsSource, child.MenuItems));
+        await NativeCoveragePlatform.WaitForPendingUiAsync(activeMenu);
         await ((ScrollView)activeMenu.Content).ScrollToAsync(trailing, ScrollToPosition.End, false).WaitAsync(TimeSpan.FromSeconds(12));
         await Task.Delay(160);
         editor.Focus(); await Task.Delay(150);
-        Success(await model.Navigation.CloseFlyout(), "UI: close drawer with focused editor");
+        Success(await NativeCoveragePlatform.WaitForKeyboardDismissalAsync(() => model.Navigation.CloseFlyout()),
+            "UI: close drawer with focused editor");
         Check(!editor.IsFocused, "UI: closing the drawer releases editable trailing focus");
         root.View.Toolbar.LeadingCommand.Execute(null);
         await Until(() => child.IsFlyoutOpen);
+        await NativeCoveragePlatform.WaitForPendingUiAsync(activeMenu);
         await ((ScrollView)activeMenu.Content).ScrollToAsync(trailing, ScrollToPosition.End, false).WaitAsync(TimeSpan.FromSeconds(12));
         await Task.Delay(160);
         NativeCoveragePlatform.TapAt(about);

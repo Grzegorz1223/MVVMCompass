@@ -1,0 +1,28 @@
+# Launch the smoke build with suite "guards" before running this flow.
+# Pass -e APP_ID=<application id>; the probe uses dev.mvvmcompass.guardprobe.
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: "Guard confirmation 1"
+    timeout: 60000
+- tapOn: "(?i)Stay"
+- extendedWaitUntil:
+    visible: "Guard confirmation 2"
+    timeout: 10000
+- tapOn: "(?i)Discard"
+- extendedWaitUntil:
+    visible: "Guard confirmation 3"
+    timeout: 10000
+- tapOn: "(?i)Stay"
+- extendedWaitUntil:
+    visible: "Guard confirmation 4"
+    timeout: 10000
+- tapOn: "(?i)Discard"
+- extendedWaitUntil:
+    visible: "Guard confirmation 5"
+    timeout: 10000
+- tapOn: "(?i)Stay"
+- extendedWaitUntil:
+    visible: "Guard confirmation 6"
+    timeout: 10000
+- tapOn: "(?i)Discard"

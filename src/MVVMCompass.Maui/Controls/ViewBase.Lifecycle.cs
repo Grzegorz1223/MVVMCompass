@@ -18,6 +18,7 @@ public abstract partial class ViewBase
         SetBinding(IsBusyProperty, Binding.Create(static (ViewModelBase model) => model.IsBusy));
         ViewModel.DisplayToastEvent += DisplayToast;
         ViewModel.SendCustomActionEvent += SendCustomAction;
+        ViewModel.ConfirmationRequested += ConfirmAsync;
         ViewModel.NotifyLanguageChangeEvent += NotifyLanguageChange;
         ViewModel.ShowLoadingEvent += ShowLoading;
         ViewModel.HideLoadingEvent += HideLoading;
@@ -26,6 +27,7 @@ public abstract partial class ViewBase
         ViewModel.RegisterSubscriptionCleanup(() =>
         {
             ViewModel.DisplayToastEvent -= DisplayToast; ViewModel.SendCustomActionEvent -= SendCustomAction;
+            ViewModel.ConfirmationRequested -= ConfirmAsync;
             ViewModel.NotifyLanguageChangeEvent -= NotifyLanguageChange; ViewModel.ShowLoadingEvent -= ShowLoading;
             ViewModel.HideLoadingEvent -= HideLoading; Loaded -= ViewLoaded; Unloaded -= ViewUnloaded;
             ClearLoadingTokens();
@@ -53,6 +55,8 @@ public abstract partial class ViewBase
     }
     /// <summary>Handles an application-defined visual action.</summary>
     protected virtual Task<object?> SendCustomAction(CustomActionEventArgs args) => Task.FromResult<object?>(null);
+    private Task<bool> ConfirmAsync(ConfirmationRequest request, CancellationToken token) =>
+        (Navigator ?? throw new InvalidOperationException("A confirmation requires an attached navigation entry.")).ConfirmAsync(request, token);
     /// <summary>Refreshes localized visuals.</summary>
     protected virtual bool NotifyLanguageChange() => false;
     /// <summary>Opens an independent visual loading scope and returns its idempotent cleanup handle.</summary>

@@ -12,6 +12,7 @@ public sealed class DemoResource : IAsyncDisposable
 
 public abstract class DemoViewModel : ViewModelBase
 {
+    public Task<bool> ConfirmDiscardAsync(string title) => ConfirmAsync(new(title, "Discard unsaved changes?", "Discard", "Stay"));
     protected DemoViewModel(INavigationService navigation, DemoResource resource)
     {
         Navigation = navigation; Resource = resource;

@@ -19,9 +19,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../MVVMCompass.Core/MVVMCompass.Core.csproj" GlobalPropertiesToRemove="RuntimeIdentifier;RuntimeIdentifiers;TargetFrameworks" />
-    <PackageReference Include="CommunityToolkit.Maui" Version="17.0.0" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
+    <PackageReference Include="CommunityToolkit.Maui" Version="[17.0.0,)" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="[8.4.2,)" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="[11.0.10,)" />
     <InternalsVisibleTo Include="MVVMCompass.Maui.Tests" />
     <InternalsVisibleTo Include="MVVMCompass.Maui.SmokeTests" />
     <InternalsVisibleTo Include="MVVMCompass.Compatibility.Tests" />

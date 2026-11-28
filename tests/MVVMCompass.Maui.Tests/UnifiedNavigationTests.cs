@@ -378,6 +378,7 @@ public sealed partial class UnifiedNavigationTests : IAsyncDisposable
         public INavigationService Navigation { get; } = navigation;
         public Resource Resource { get; } = resource;
         public string Filter { get; private set; } = "";
+        public Task<bool> Confirm(ConfirmationRequest request, CancellationToken token = default) => ConfirmAsync(request, token);
         public bool Allowed = true;
         public Func<Task<bool>>? Guard;
         public Func<Task>? Deactivate;

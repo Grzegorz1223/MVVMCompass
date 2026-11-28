@@ -6,7 +6,8 @@ public partial class DocumentView : ViewBase<DocumentViewModel>
     public DocumentView(DocumentViewModel model) : base(model)
     {
         InitializeComponent();
-        var title = new Label(); title.SetBinding(Label.TextProperty, nameof(model.Caption));
+        var title = new Label();
+        title.SetBinding(Label.TextProperty, Binding.Create(static (DocumentViewModel vm) => vm.Caption));
         var popupButton = new Button { Text = "Popup from this tab" };
         popupButton.Clicked += (_, _) =>
         {

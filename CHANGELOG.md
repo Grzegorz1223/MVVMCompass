@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1
+
+- Added typed ViewModel confirmations with `ConfirmationRequest`, cancellation tied to navigation and model lifetime, and a presenter hook for isolated tests. Navigation-authorized guards can confirm for retained hidden screens during bulk removal and root changes.
+- Release window alert reservations when their root is removed or the window closes. Late native answers and failures cannot release a replacement root's active alert.
+- Added `RetryInitializationAsync` to repeat a window's original root selection after failures that leave no owned root. Documented the required committed-root recovery option and the lack of a built-in popup confirmation presenter.
+- Made package minimums explicit as inclusive ranges with no upper bound. MAUI Controls 11.0.10, Community Toolkit 17.0.0, MVVM Toolkit 8.4.2 and xUnit 4.0.3 remain the current stable versions; updated Microsoft.Testing.Platform.MSBuild to 2.5.3 and refreshed lock files.
+- Added native guard coverage, iOS scene configuration, and trimming-safe sample bindings for NativeAOT.
+
 ## 1.3.0
 
 - Moved Core, MAUI, tests and the sample to .NET 11, with SDK and workload set 11.0.100 and C# 15. Core targets `net11.0`; MAUI targets `net11.0` and `net11.0-android`. Applications targeting .NET 10 should remain on MVVMCompass 1.2.1.

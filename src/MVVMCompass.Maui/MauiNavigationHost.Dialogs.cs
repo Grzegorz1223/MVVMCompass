@@ -6,7 +6,9 @@ namespace MVVMCompass;
 
 internal sealed partial class MauiNavigationHost
 {
-    private bool windowAlertPresenting;
+    // The root identifies the reservation. A late answer from a removed root
+    // must not release an alert presented by its replacement.
+    private MauiNavigationRoot<NavigationContext>? windowAlertPresenting;
 
     internal Task<PopupNavigationResult<TResult>> PresentWindowPopupAsync<TResult>(MauiNavigationRoot<NavigationContext> root,
         View popup, IPopupOptions? options, CancellationToken token)
@@ -31,6 +33,9 @@ internal sealed partial class MauiNavigationHost
         // A native dispatcher need not flow ExecutionContext. Preserve the existing guard
         // scope (including its active flag) so its alert does not acquire the same gate twice.
         var callbackContext = IsContentCallback ? ExecutionContext.Capture() : null;
+        var navigationToken = CancellationToken.None;
+        for (var frame = execution.Value; frame != null; frame = frame.Parent)
+            if (frame.Host == this && frame.Executing) { navigationToken = frame.CancellationToken; break; }
         return Window.Dispatcher.DispatchAsync(() =>
         {
             if (callbackContext == null) return PresentAsync();
@@ -41,20 +46,20 @@ internal sealed partial class MauiNavigationHost
 
         async Task<TResult> PresentAsync()
         {
-            using var wait = CancellationTokenSource.CreateLinkedTokenSource(token, closingToken, root.Entry.Lifetime.Token);
+            using var wait = CancellationTokenSource.CreateLinkedTokenSource(token, closingToken, root.Entry.Lifetime.Token, navigationToken);
             // Alerts can be awaited by guards already holding the window gate. Only native installation
             // holds the gate; the interaction wait must not prevent logout or window cleanup.
             var showing = await RunPopupOperationAsync(() =>
             {
                 wait.Token.ThrowIfCancellationRequested();
                 var context = ValidateWindowDialog(root);
-                windowAlertPresenting = true;
+                windowAlertPresenting = root;
                 try
                 {
                     var observation = ModalPresentationScope.BeginWindow(context, root.Entry.ViewModel, ModalPresentationKind.Alert);
                     return Task.FromResult(ObserveAsync(observation, context.HandledPage));
                 }
-                catch { windowAlertPresenting = false; throw; }
+                catch { ReleaseWindowAlert(root); throw; }
             }, wait.Token, joinCurrentOperation: true);
             return await showing.WaitAsync(wait.Token);
 
@@ -62,9 +67,16 @@ internal sealed partial class MauiNavigationHost
             {
                 try { return await present(page); }
                 catch (Exception error) { NavigationDiagnostics.Report(error, "Window alert presentation"); throw; }
-                finally { observation.Dispose(); windowAlertPresenting = false; NotifyDeferredPopups(); }
+                finally { observation.Dispose(); ReleaseWindowAlert(root); }
             }
         }
+    }
+
+    private void ReleaseWindowAlert(MauiNavigationRoot<NavigationContext> root)
+    {
+        if (!ReferenceEquals(windowAlertPresenting, root)) return;
+        windowAlertPresenting = null;
+        NotifyDeferredPopups();
     }
 
     private NavigationContext ValidateWindowDialog(MauiNavigationRoot<NavigationContext> root)
@@ -72,7 +84,7 @@ internal sealed partial class MauiNavigationHost
         ObjectDisposedException.ThrowIf(IsClosed, Window);
         if (!ReferenceEquals(CurrentRoot, root) || root.Entry.Lifetime.IsDismissed)
             throw new InvalidOperationException("The window root changed before the dialog could be presented.");
-        if (windowAlertPresenting || PopupOwnership.HasSessions(Window)
+        if (windowAlertPresenting != null || PopupOwnership.HasSessions(Window)
             || Window.Navigation.ModalStack.LastOrDefault() is { } modal && PopupOwnership.IsPopupPage(modal))
             throw new ModalPresentationBusyException();
         var context = CurrentContentNavigation;

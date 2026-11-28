@@ -166,6 +166,7 @@ namespace MVVMCompass
             Navigator = null;
             DisplayToastEvent = null;
             SendCustomActionEvent = null;
+            ConfirmationRequested = null;
             ShowLoadingEvent = null;
             HideLoadingEvent = null;
             NotifyLanguageChangeEvent = null;

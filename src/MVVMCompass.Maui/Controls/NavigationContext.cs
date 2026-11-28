@@ -453,7 +453,7 @@ internal sealed partial class NavigationContext : ObservableObject, INavigationI
         foreach (var screen in screens.SelectMany(GuardBranch).Distinct())
         {
             operation.CancellationToken.ThrowIfCancellationRequested();
-            if (!await screen.ViewModel.CanNavigate()) operation.Reject(NavigationStatus.GuardRejected);
+            if (!await owner.EvaluateGuardAsync(screen.ViewModel)) operation.Reject(NavigationStatus.GuardRejected);
             operation.CancellationToken.ThrowIfCancellationRequested();
             if (!IsActive) operation.Reject(NavigationStatus.InvalidOrigin);
         }

@@ -81,7 +81,7 @@ internal sealed partial class MauiNavigationHost : IAsyncDisposable
         Func<RootPreparation, Action<NavigationEntry<NavigationContext>>, Task<Page>> create,
         Func<NavigationEntry<NavigationContext>, TParameter, CancellationToken, Task> initialize,
         CancellationToken cancellationToken, RootTransitionMode? applicationMode = null, bool submitted = false,
-        Func<CancellationToken, Task>? prepare = null)
+        Func<CancellationToken, Task>? prepare = null, bool requireEmptyRoot = false)
     {
         if (IsClosed) return new(applicationMode == null ? NavigationStatus.Cancelled : NavigationStatus.InvalidOrigin, null, false);
         if (!submitted && IsContentCallback) return new(NavigationStatus.Reentrant, null, false);
@@ -94,6 +94,7 @@ internal sealed partial class MauiNavigationHost : IAsyncDisposable
             using var callbackScope = NavigationCallbackScope.Enter(this);
             using var gate = await RootOperationGate.EnterAsync(Window, context.CancellationToken);
             if (IsClosed) context.Reject(NavigationStatus.InvalidOrigin);
+            if (requireEmptyRoot && CurrentRoot != null) context.Reject(NavigationStatus.InvalidOrigin);
             var oldRoot = Window.Page;
             var oldOwned = CurrentRoot;
             var application = Application.Current;
@@ -106,7 +107,7 @@ internal sealed partial class MauiNavigationHost : IAsyncDisposable
             void RecordCleanup(Exception error) { cleanupErrors.Add(error); context.RecordCleanupError(error); }
             var stage = RootReplacementStage.Commitment;
             var parent = execution.Value;
-            var frame = new Execution(this, parent) { Committed = () => context.HasCommitted };
+            var frame = new Execution(this, parent) { Committed = () => context.HasCommitted, CancellationToken = context.CancellationToken };
             execution.Value = frame;
             activeCancellation = linked;
             try
@@ -194,7 +195,7 @@ internal sealed partial class MauiNavigationHost : IAsyncDisposable
         {
             operation.CancellationToken.ThrowIfCancellationRequested();
             if (model.IsDismissed) continue;
-            if (!await model.CanNavigate()) operation.Reject(NavigationStatus.GuardRejected);
+            if (!await EvaluateGuardAsync(model)) operation.Reject(NavigationStatus.GuardRejected);
             operation.CancellationToken.ThrowIfCancellationRequested();
         }
     }
@@ -272,7 +273,9 @@ internal sealed partial class MauiNavigationHost : IAsyncDisposable
     {
         try
         {
-            if (args.PropertyName != nameof(Window.Page) || installing || IsClosed) return;
+            if (args.PropertyName != nameof(Window.Page)) return;
+            if (windowAlertPresenting is { } alert && !ReferenceEquals(Window.Page, alert.Page)) ReleaseWindowAlert(alert);
+            if (installing || IsClosed) return;
             var previous = CurrentRoot;
             if (previous == null || ReferenceEquals(Window.Page, previous.Page))
             {
@@ -352,6 +355,7 @@ internal sealed partial class MauiNavigationHost : IAsyncDisposable
                     using var cancellationCallbacks = NavigationCallbackScope.ProtectCancellation();
                     try { closing.Cancel(); }
                     catch (AggregateException error) { NavigationDiagnostics.Report(error, "Navigation window cancellation"); }
+                    if (windowAlertPresenting is { } alert) ReleaseWindowAlert(alert);
                     NotifyDeferredPopups();
                     SignalLifetimes(lifetimes);
                 });
@@ -427,6 +431,7 @@ internal sealed partial class MauiNavigationHost : IAsyncDisposable
         internal MauiNavigationHost Host { get; } = host;
         internal Execution? Parent { get; } = parent;
         internal Func<bool>? Committed;
+        internal CancellationToken CancellationToken;
         internal volatile bool Executing = true;
     }
 }

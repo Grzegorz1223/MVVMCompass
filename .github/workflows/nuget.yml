@@ -121,9 +121,9 @@ jobs:
                       if name == "MVVMCompass.Maui":
                           groups = metadata.findall("{*}dependencies/{*}group")
                           require(groups and all(any(dependency.get("id") == "MVVMCompass.Core"
-                                  and dependency.get("version") in (version, f"[{version}]")
+                                  and dependency.get("version") in (version, f"[{version},)")
                                   for dependency in group) for group in groups),
-                                  f"MAUI must depend on the matching Core version: {filename}")
+                                  f"MAUI must require the matching Core version or newer, without an upper bound: {filename}")
                   print(f"Verified release archive: {filename}", flush=True)
               with open(os.environ["GITHUB_ENV"], "a") as environment:
                   environment.write(f"PACKAGE_VERSION={version}\n")

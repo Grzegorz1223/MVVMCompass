@@ -106,7 +106,7 @@ internal sealed partial class NavigationContext
         foreach (var screen in AllScreens().OrderByDescending(item => item.Entry.State == NavigationEntryState.Active))
         {
             operation.CancellationToken.ThrowIfCancellationRequested();
-            if (!await screen.ViewModel.CanNavigate()) operation.Reject(NavigationStatus.GuardRejected);
+            if (!await owner.EvaluateGuardAsync(screen.ViewModel)) operation.Reject(NavigationStatus.GuardRejected);
             operation.CancellationToken.ThrowIfCancellationRequested();
         }
     }

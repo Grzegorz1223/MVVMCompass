@@ -3,6 +3,50 @@ namespace MVVMCompass.Sample;
 // Platform observations stay in the sample; the library has no test-only public hooks.
 internal static class NativeCoveragePlatform
 {
+    internal static bool IsNativeAlertVisible(Window window)
+    {
+#if IOS
+        if (window.Handler?.PlatformView is not UIKit.UIWindow nativeWindow) return false;
+        for (var controller = nativeWindow.RootViewController; controller != null; controller = controller.PresentedViewController)
+            if (controller is UIKit.UIAlertController && controller.View?.Window != null
+                && !controller.IsBeingPresented && !controller.IsBeingDismissed) return true;
+#endif
+        return false;
+    }
+
+    internal static Task WaitForPendingUiAsync(VisualElement element)
+    {
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // Opening a drawer queues its focus transfer. Scroll only after that
+        // transfer, otherwise native focus scrolling overwrites the test scroll.
+        element.Dispatcher.Dispatch(() =>
+        {
+#if IOS
+            ((UIKit.UIView)element.Handler!.PlatformView!).Window?.LayoutIfNeeded();
+#endif
+            completed.SetResult();
+        });
+        return completed.Task;
+    }
+
+    // A navigation commit can finish before UIKit's keyboard animation. Wait for
+    // its native completion before opening and scrolling the same drawer again:
+    // keyboard dismissal restores the scroll offset after managed focus is lost.
+    internal static async Task<T> WaitForKeyboardDismissalAsync<T>(Func<Task<T>> action)
+    {
+#if IOS
+        var hiding = false;
+        var hidden = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var willHide = UIKit.UIKeyboard.Notifications.ObserveWillHide((_, _) => hiding = true);
+        using var didHide = UIKit.UIKeyboard.Notifications.ObserveDidHide((_, _) => hidden.TrySetResult());
+        var result = await action();
+        if (hiding) await hidden.Task.WaitAsync(TimeSpan.FromSeconds(12));
+        return result;
+#else
+        return await action();
+#endif
+    }
+
     internal static void TapPopupOverlay(ContentPage page)
     {
         var layout = (Layout)page.Content!;

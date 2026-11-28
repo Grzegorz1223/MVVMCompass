@@ -13,9 +13,9 @@ User presses a tab or flyout item ────────────► MVVMCo
                                           Target ViewModel + View
 ```
 
-**.NET 11 · .NET MAUI · Version 1.3.0 · [MIT](https://github.com/Grzegorz1223/MVVMCompass/blob/main/LICENSE)**
+**.NET 11 · .NET MAUI · Version 1.3.1 · [MIT](https://github.com/Grzegorz1223/MVVMCompass/blob/main/LICENSE)**
 
-Install version 1.3.0 for .NET 11 from [NuGet.org](https://www.nuget.org/packages/MVVMCompass.Maui/1.3.0). Package and symbol archives are also available from [GitHub Releases](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.3.0). Applications targeting .NET 10 should use [version 1.2.1](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.2.1).
+Install version 1.3.1 for .NET 11 from [NuGet.org](https://www.nuget.org/packages/MVVMCompass.Maui/1.3.1). Package and symbol archives are also available from [GitHub Releases](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.3.1). Applications targeting .NET 10 should use [version 1.2.1](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.2.1).
 
 | Package | Purpose |
 | --- | --- |
@@ -25,12 +25,12 @@ Install version 1.3.0 for .NET 11 from [NuGet.org](https://www.nuget.org/package
 Install in your .NET 11 MAUI app:
 
 ```sh
-dotnet add package MVVMCompass.Maui --version 1.3.0
+dotnet add package MVVMCompass.Maui --version 1.3.1
 ```
 
-For Core-only applications, install `MVVMCompass.Core` version `1.3.0`. Keep any direct Core and MAUI package references on the same version.
+For Core-only applications, install `MVVMCompass.Core` version `1.3.1`. Keep any direct Core and MAUI package references on the same version.
 
-Version 1.3.0 requires .NET 11, MAUI Controls 11.0.10 or later, Community Toolkit 17.0.0 or later, and MVVM Toolkit 8.4.2 or later. Update application target frameworks and direct package references together. The repository pins SDK 11.0.100. Android requires API 24 (Android 7.0) or later; iOS requires 15.0 or later. Mac Catalyst applications require 17.0 (macOS 14) or later, and Windows requires Windows 10 version 1809 or later. Review the [Toolkit 17 migration notes](https://github.com/CommunityToolkit/Maui/releases/tag/17.0.0) for its platform and control behavior changes.
+Version 1.3.1 requires .NET 11, MAUI Controls 11.0.10 or later, Community Toolkit 17.0.0 or later, and MVVM Toolkit 8.4.2 or later. Update application target frameworks and direct package references together. The repository pins SDK 11.0.100. Android requires API 24 (Android 7.0) or later; iOS requires 15.0 or later. Mac Catalyst applications require 17.0 (macOS 14) or later, and Windows requires Windows 10 version 1809 or later. Review the [Toolkit 17 migration notes](https://github.com/CommunityToolkit/Maui/releases/tag/17.0.0) for its platform and control behavior changes.
 
 [ViewModel navigation](#navigate-from-a-viewmodel) · [Tabs and flyouts](#tabs-rails-and-flyouts) · [Custom toolbar](#a-toolbar-that-stays-in-place) · [Sample app](#try-the-sample)
 
@@ -346,7 +346,7 @@ These settings are independent. Defaults remain `Lazy`, `WithinTab`, and `Standa
 
 For custom desktop chrome, `TabBarContent` replaces the entire selector row, `TabBarHeight` controls its height, and `IsTabBarVisible` removes its layout space. Custom row input belongs to the app; use each item's `SelectCommand` or scoped `Select(id)`. `IsTabBarEnabled` controls the built-in selector without disabling trailing controls. `LeadingContent`, `LeadingContentWidth`, and `IsLeadingContentVisible` add a body rail below full-width shared content. `BodyRowOverlayContent` covers that rail and detail body together. All slots retain the container's binding context.
 
-The library's minimum package dependencies are MAUI Controls 11.0.10, Community Toolkit 17.0.0 and MVVM Toolkit 8.4.2. The sample uses the same versions. Its first tabs entry demonstrates shared history and eager roots, while the independent-history entry demonstrates the defaults.
+The library's minimum package dependencies are MAUI Controls 11.0.10, Community Toolkit 17.0.0 and MVVM Toolkit 8.4.2. References use inclusive, unbounded ranges such as `[11.0.10,)`: the minimum version and newer versions are allowed. MVVMCompass.Maui 1.3.1 similarly requires MVVMCompass.Core 1.3.1 or newer. NuGet's plain `11.0.10` notation has the same minimum-version meaning; `[11.0.10]` would require an exact version. See [NuGet version ranges](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning#version-ranges). Repository lock files record the versions tested here and do not pin consuming applications. The sample uses the same minimums. Its first tabs entry demonstrates shared history and eager roots, while the independent-history entry demonstrates the defaults.
 
 In 1.2.0, `BodyTemplate` accepts a MAUI `ControlTemplate` containing a `ContentPresenter`. It frames the tab strip, shared content, rail and detail together, leaving the header, footer and full-container overlay outside. The application supplies the border, background, corners, shadow and outer margin in that template. Set it to `null` to restore the original unframed layout without recreating destinations. `DetailMargin` insets only the detail presenter; shared content, the rail and overlays keep their bounds.
 
@@ -481,6 +481,19 @@ public override Task<bool> CanNavigate() =>
 
 `CanNavigate` controls forward navigation, destination switches, popup/modal dismissal, and Back—including toolbar and Android system Back. Set `IsBackSwipeEnabled="True"` on a View or container to enable guarded right-swipe Back on its active body. Rejection preserves content, selection, and toolbar state. `IsBusy` is visual only.
 
+For a yes/no decision inside a guard, use the typed ViewModel helper:
+
+```csharp
+public override async Task<bool> CanNavigate() => !HasUnsavedChanges ||
+    await ConfirmAsync(new("Unsaved changes", "Discard your changes?", "Discard", "Keep editing"));
+```
+
+`ViewBase` supplies the native alert presenter on the owning window's dispatcher. This uses the existing alert infrastructure and can be awaited inside `CanNavigate`. During navigation, the model whose guard is being evaluated may confirm even when its screen is retained and hidden—for example, during Back-to-root or root replacement. The dialog appears on the window's currently active page. Other hidden/detached callers and overlapping presentations are rejected; calling a hidden model's `CanNavigate` directly does not grant this permission. The permission ends when the guard returns.
+
+Cancellation of the caller or enclosing navigation, or permanent model dismissal, cancels the wait; it does not programmatically dismiss the native alert. Observation and the window's alert reservation end when the alert closes, its root is removed, or the window closes. A late answer from a removed root cannot affect a new root's confirmation. Isolated ViewModel tests can subscribe one typed `ConfirmationRequested` presenter; the subscription is cleared at permanent dismissal.
+
+`PopupViewBase` does not install a confirmation presenter. A popup ViewModel that calls `ConfirmAsync` without an application-supplied presenter receives `InvalidOperationException`, including from a popup dismissal guard. Put the confirmation controls in the popup itself, or supply exactly one `ConfirmationRequested` handler that owns presentation and cancellation. The built-in window alert helper rejects presentation over an open popup. Registered `DisplayPopup` calls also cannot be awaited inside navigation guards; `RequestPopup` is deferred until the guard returns, so awaiting its completion there would block navigation.
+
 ## A toolbar that stays in place
 
 ```text
@@ -581,7 +594,7 @@ Screen ViewModels use only their injected `INavigationService` for navigation.
 
 ### Asynchronous startup and branded loading (1.1)
 
-Choose a registered initial root before constructing any screen. The resolver runs once inside the window's navigation queue; `CreateWindow` returns immediately:
+Choose a registered initial root before constructing any screen. The resolver runs once per attempt inside the window's navigation queue; `CreateWindow` returns immediately:
 
 ```csharp
 protected override Window CreateWindow(IActivationState? activationState)
@@ -607,6 +620,10 @@ The application supplies `startup`, `appCoordinator`, and a runtime image resour
 `WaitForInitializationAsync` includes resolution, preparation, and activation of the original attempt. Window closure cancels the resolver. An enforced root request can supersede an unresolved startup even when the resolver ignores cancellation; its late result cannot install a stale root. Respect the token to stop application work too. Return an `InitialRoot`; do not await another root transition from inside the resolver. A resolver cancellation settles with `Cancelled`; an exception or invalid/unregistered selection settles with `Failed`. After supersession, observe the winning request's `Completion` separately.
 
 Loading and failure factories create fresh ordinary views on the UI thread, with no navigation model or lifecycle. Return detached content, not `ViewBase`. Custom loading content replaces the default spinner completely. Failure content receives the `NavigationResult` when no root or pending successor remains; invalid or throwing failure content falls back to the standard error label and is recorded in `CleanupErrors`. Bootstrap content is detached when startup settles. Handle its `Unloaded` event if a custom animation needs to stop. The original generic `CreateWindow<T>()` remains available; use `CreateWindow<T>(parameters: null, options: options)` to customize a known root's bootstrap.
+
+An explicit retry button can call `await hosts.RetryInitializationAsync(window, cancellationToken)`. This reruns the original resolver and preserves its returned parameters. Retry requires that no owned root remains: it works after resolution or preparation fails before initial installation, or after `RootFailureContentFactory` removes a root whose installation/activation failed after commitment. Configure `RootFailureContentFactory` if startup activation failures must be retryable. Without it, the failed installed root remains owned and retry returns `InvalidOrigin`; `FailureContentFactory` alone does not recover that case.
+
+The current fallback remains visible until replacement; the application can disable its button while awaiting. Repeated failures return a new result and keep that fallback. A pending root attempt returns `Busy`, a window with an owned root or a closed window returns `InvalidOrigin`, and calls inside navigation callbacks return `Reentrant`. Cancellation and enforced root supersession use the same coordinator as startup. `WaitForInitializationAsync` continues to represent only the original attempt.
 
 There are three separate loading surfaces:
 
@@ -740,6 +757,8 @@ The pack commands create development NuGets and symbol packages in `artifacts/pa
 Build with `-p:NavigationSmokeBuild=true` to produce the separate `MVVMCompass.Maui.SmokeTests` assembly, which hosts the [native smoke tests](https://github.com/Grzegorz1223/MVVMCompass/tree/main/tests/MVVMCompass.Maui.SmokeTests). They exercise real controls, input, bounds, guards, bindings, retained state, and cleanup. The full suite also runs the preserved engine regression fixtures. Unavailable platform checks report skips; screen-reader interaction and real OS gestures require device testing.
 
 Automate with `MVVMCOMPASS_SMOKE=1` and optionally `MVVMCOMPASS_SMOKE_SUITE=unified` for the new API and layout matrix. Android extras: `mvvmcompass_smoke` (boolean), `mvvmcompass_smoke_suite` (string). Reports include `checks`, `skipped`, `suite`, and `failure`.
+
+The focused `guards` suite includes six native alerts requiring user input. Run `maestro test -e APP_ID=<application id> tests/MVVMCompass.Maui.SmokeTests/guard-confirmations.yaml` after launching that suite. Use `MVVMCOMPASS_SMOKE_SUITE=guards-auto` to run only the automated guard checks. These include an iOS root-replacement regression checking that removing an unanswered native alert allows another confirmation on the new root.
 
 Launch that smoke build with these settings to execute its embedded native suite. The default `MVVMCompass.Sample` build contains only public API usage and has no friend access to the library. Maintainer scripts and performance reports are kept in the separate tools workspace.
 

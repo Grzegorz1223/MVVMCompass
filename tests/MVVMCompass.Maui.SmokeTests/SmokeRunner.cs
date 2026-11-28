@@ -24,14 +24,16 @@ public sealed class SmokeRunner(IServiceProvider services, MauiNavigationHostFac
             var root = await host.ReplaceContentRootAsync(new(registry.Definition(typeof(WelcomeViewModel))));
             Check(root.IsSuccess, "Unified: initialize registered XAML sample");
             if (suite is not ("ui" or "tabs"))
+                await new UnifiedNativeCoverage(host, Check).GuardConfirmationsAsync(services.GetRequiredService<PopupLifecycleProbe>(), factory);
+            if (suite is not ("ui" or "tabs" or "guards" or "guards-auto"))
             {
                 await new UnifiedNativeCoverage(host, Check).RunAsync();
                 await new UnifiedNativeCoverage(host, Check).ApplicationRootsAsync(factory);
                 await new UnifiedNativeCoverage(host, Check).DeferredPopupsAsync(services.GetRequiredService<PopupLifecycleProbe>(), factory);
             }
-            if (suite != "ui")
+            if (suite is not ("ui" or "guards" or "guards-auto"))
                 await new UnifiedNativeCoverage(host, Check).TabRegressionsAsync(services.GetRequiredService<PopupLifecycleProbe>(), factory);
-            if (suite != "tabs")
+            if (suite is not ("tabs" or "guards" or "guards-auto"))
             {
                 await new UnifiedNativeCoverage(host, Check).UiRegressionsAsync();
                 await new UnifiedNativeCoverage(host, Check).BusyLoadingAsync();

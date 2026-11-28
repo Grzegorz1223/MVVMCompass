@@ -43,6 +43,19 @@ internal sealed class ScreenNavigator
     /// <summary>Closes the owning modal after its CanNavigate guards permit dismissal.</summary>
     public Task<NavigationOutcome<NavigationScreenEntry?>> CloseModalAsync(CancellationToken cancellationToken = default) =>
         Context.CloseModalAsync(Options, cancellationToken);
+    internal Task<bool> ConfirmAsync(ConfirmationRequest request, CancellationToken token)
+    {
+        var root = Context.Host.CurrentRoot as MauiNavigationRoot<NavigationContext>
+            ?? throw new InvalidOperationException("A confirmation requires an active window root.");
+        return Context.Host.PresentWindowAlertAsync(root, page =>
+        {
+            // Bulk removal and root changes also guard retained, hidden screens.
+            // Only the model whose guard is currently awaited may use this path.
+            if (!Context.Host.IsEvaluatingGuard(Screen.ViewModel)) ValidateDialogOrigin();
+            return page.DisplayAlertAsync(request.Title, request.Message, request.Accept, request.Cancel);
+        }, token);
+    }
+
     /// <summary>Shows a confirmation on this screen's owning handled page.</summary>
     public Task<bool> DisplayAlertAsync(string title, string message, string accept, string cancel) =>
         Context.Window.Dispatcher.DispatchAsync(async () =>

@@ -68,7 +68,8 @@ public sealed class DeferredNoticeView : PopupViewBase<DeferredNoticeModel, stri
     internal bool OnMainThread;
     public DeferredNoticeView(DeferredNoticeModel model, PopupLifecycleProbe probe) : base(model)
     {
-        CountLabel.SetBinding(Label.TextProperty, nameof(DeferredNoticeModel.PendingCount));
+        CountLabel.SetBinding(Label.TextProperty,
+            Binding.Create(static (DeferredNoticeModel notice) => notice.PendingCount));
         var ok = new Button { Text = "OK", Command = new Command(async () => await model.Navigation.ClosePopup("OK")) };
         Content = new VerticalStackLayout { Padding = 20, WidthRequest = 220, Children = { new Label { Text = "Connection status" }, CountLabel, ok } };
         Opened += (_, _) => { OnMainThread = MainThread.IsMainThread; probe.Opened.Add(this); };

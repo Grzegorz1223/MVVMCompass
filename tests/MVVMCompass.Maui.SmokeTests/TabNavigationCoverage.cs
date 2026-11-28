@@ -146,7 +146,7 @@ internal sealed partial class UnifiedNativeCoverage
             var template = new DataTemplate(() =>
             {
                 var label = new Label { FontSize = font, Padding = 6, VerticalTextAlignment = TextAlignment.Center };
-                label.SetBinding(Label.TextProperty, nameof(NavigationItemContext.Title)); return label;
+                label.SetBinding(Label.TextProperty, Binding.Create(static (NavigationItemContext model) => model.Title)); return label;
             });
             owner.SelectedTabItemTemplate = owner.UnselectedTabItemTemplate = template;
             var horizontal = position is TabBarPosition.Top or TabBarPosition.Bottom;

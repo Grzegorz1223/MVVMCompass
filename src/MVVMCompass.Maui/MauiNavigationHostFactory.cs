@@ -28,7 +28,7 @@ public sealed partial class MauiNavigationHostFactory
     }
 
     /// <summary>Creates a window immediately and resolves its registered initial root inside the window's coordinated navigation operation.</summary>
-    /// <remarks>The resolver runs once on the owning dispatcher. Respect its cancellation token; a late result after cancellation or supersession is ignored.
+    /// <remarks>The resolver runs on the owning dispatcher, once per attempt. Respect its cancellation token; a late result after cancellation or supersession is ignored.
     /// Return a root selection instead of awaiting another root operation inside the resolver. Loading/failure factories create ordinary detached views.</remarks>
     public Window CreateWindow(Func<CancellationToken, Task<InitialRoot>> resolveInitialRoot, WindowBootstrapOptions? options = null)
     {
@@ -55,7 +55,7 @@ public sealed partial class MauiNavigationHostFactory
         var window = new Window(bootstrap);
         var host = ForWindow(window);
         host.RootFailureContentFactory = bootstrapOptions?.RootFailureContentFactory;
-        var state = new WindowState(host) { Bootstrap = bootstrap, FailureContentFactory = bootstrapOptions?.FailureContentFactory };
+        var state = new WindowState(host, resolve) { Bootstrap = bootstrap, FailureContentFactory = bootstrapOptions?.FailureContentFactory };
         initialization.Add(window, state);
         _ = InitializeAsync();
         return window;
@@ -77,6 +77,33 @@ public sealed partial class MauiNavigationHostFactory
     public Task<NavigationResult> WaitForInitializationAsync(Window window, CancellationToken cancellationToken = default) =>
         initialization.TryGetValue(window, out var state) ? state.Initialization.Task.WaitAsync(cancellationToken)
             : throw new ArgumentException("The window was not created by this factory.", nameof(window));
+
+    /// <summary>Retries this window's original root resolver after startup or committed-root recovery left no working root.</summary>
+    /// <remarks>Keeps the current fallback visible until replacement. Returns Busy while another root attempt is pending,
+    /// InvalidOrigin for a closed window or any remaining owned root, and Reentrant inside navigation callbacks.
+    /// Committed startup failures require RootFailureContentFactory recovery before they can be retried.
+    /// Cancellation and enforced root requests can stop resolution before commitment. The original initialization task is unchanged.</remarks>
+    public Task<NavigationResult> RetryInitializationAsync(Window window, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        if (!initialization.TryGetValue(window, out var state))
+            throw new ArgumentException("The window was not created by this factory.", nameof(window));
+        if (state.Host.IsClosed) return Task.FromResult(new NavigationResult(NavigationStatus.InvalidOrigin));
+        if (state.Host.IsContentCallback) return Task.FromResult(new NavigationResult(NavigationStatus.Reentrant));
+        if (cancellationToken.IsCancellationRequested) return Task.FromResult(new NavigationResult(NavigationStatus.Cancelled));
+        if (!state.Initialization.Task.IsCompleted || Interlocked.CompareExchange(ref state.PendingRoots, 1, 0) != 0)
+            return Task.FromResult(new NavigationResult(NavigationStatus.Busy));
+        return RetryAsync();
+
+        async Task<NavigationResult> RetryAsync()
+        {
+            NavigationResult result;
+            try { result = NavigationResult.From(await state.Host.InitializeContentRootAsync(
+                state.Resolve, registry, submitted: false, cancellationToken, requireEmptyRoot: true)); }
+            catch (Exception error) { result = new(NavigationStatus.Failed, error: error); }
+            return await CompleteRootAsync(state, result);
+        }
+    }
 
     /// <summary>Replaces this factory's window root independently of any destination's navigation service.</summary>
     /// <remarks>Use RequestRoot inside navigation callbacks. An awaited call from such a callback returns Reentrant and submits nothing.</remarks>
@@ -175,9 +202,10 @@ public sealed partial class MauiNavigationHostFactory
     private static Dictionary<string, object>? CopyParameters(Dictionary<string, object>? parameters) =>
         parameters == null ? null : new(parameters, parameters.Comparer);
 
-    private sealed class WindowState(MauiNavigationHost host)
+    private sealed class WindowState(MauiNavigationHost host, Func<CancellationToken, Task<InitialRoot>> resolve)
     {
         internal MauiNavigationHost Host { get; } = host;
+        internal Func<CancellationToken, Task<InitialRoot>> Resolve { get; } = resolve;
         internal TaskCompletionSource<NavigationResult> Initialization { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal Page? Bootstrap;
         internal Func<NavigationResult, View>? FailureContentFactory;
