@@ -13,24 +13,46 @@ User presses a tab or flyout item ────────────► MVVMCo
                                           Target ViewModel + View
 ```
 
-**.NET 11 · .NET MAUI · Version 1.3.1 · [MIT](https://github.com/Grzegorz1223/MVVMCompass/blob/main/LICENSE)**
+**.NET 11 · .NET MAUI · Version 1.3.2 · [MIT](https://github.com/Grzegorz1223/MVVMCompass/blob/main/LICENSE)**
 
-Install version 1.3.1 for .NET 11 from [NuGet.org](https://www.nuget.org/packages/MVVMCompass.Maui/1.3.1). Package and symbol archives are also available from [GitHub Releases](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.3.1). Applications targeting .NET 10 should use [version 1.2.1](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.2.1).
+[GitHub release and symbols](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.3.2) · [Changelog](https://github.com/Grzegorz1223/MVVMCompass/blob/v1.3.2/CHANGELOG.md) · [Version 1.2.1 for .NET 10](https://github.com/Grzegorz1223/MVVMCompass/releases/tag/v1.2.1)
 
 | Package | Purpose |
 | --- | --- |
-| **MVVMCompass.Maui** | Navigation through ViewModels, tabs, flyouts, toolbars, modals, popups, and windows. Includes Core. |
-| **MVVMCompass.Core** | Portable navigation coordination, lifetimes, and ownership without a MAUI dependency. Install `MVVMCompass.Core` for Core-only applications. |
+| [MVVMCompass.Maui](https://www.nuget.org/packages/MVVMCompass.Maui/1.3.2) | Navigation through ViewModels, tabs, flyouts, toolbars, modals, popups, and windows. Installs Core automatically. |
+| [MVVMCompass.Core](https://www.nuget.org/packages/MVVMCompass.Core/1.3.2) | Portable navigation coordination, lifetimes, and ownership without MAUI or Toolkit dependencies. |
 
-Install in your .NET 11 MAUI app:
+## Install
+
+**Upgrading from 1.3.1?** If your app directly references `CommunityToolkit.Maui` or `CommunityToolkit.Maui.Core`, update those references to 18.0.0 or later before installing MVVMCompass.Maui 1.3.2. Keeping a direct 17.x reference can cause a NuGet package downgrade error (`NU1605`). If you use central package management, update the versions in `Directory.Packages.props`. Apps that receive the Toolkit transitively need no new references.
+
+For a .NET 11 MAUI app, run
 
 ```sh
-dotnet add package MVVMCompass.Maui --version 1.3.1
+dotnet add package MVVMCompass.Maui --version 1.3.2
 ```
 
-For Core-only applications, install `MVVMCompass.Core` version `1.3.1`. Keep any direct Core and MAUI package references on the same version.
+For a Core-only app, run
 
-Version 1.3.1 requires .NET 11, MAUI Controls 11.0.10 or later, Community Toolkit 17.0.0 or later, and MVVM Toolkit 8.4.2 or later. Update application target frameworks and direct package references together. The repository pins SDK 11.0.100. Android requires API 24 (Android 7.0) or later; iOS requires 15.0 or later. Mac Catalyst applications require 17.0 (macOS 14) or later, and Windows requires Windows 10 version 1809 or later. Review the [Toolkit 17 migration notes](https://github.com/CommunityToolkit/Maui/releases/tag/17.0.0) for its platform and control behavior changes.
+```sh
+dotnet add package MVVMCompass.Core --version 1.3.2
+```
+
+### Dependency minimums
+
+| Dependency of `MVVMCompass.Maui` 1.3.2 | Minimum version |
+| --- | --- |
+| `MVVMCompass.Core` | 1.3.2 |
+| `CommunityToolkit.Maui` | 18.0.0 |
+| `CommunityToolkit.Maui.Core` | 18.0.0 |
+| `Microsoft.Maui.Controls` | 11.0.10 |
+| `CommunityToolkit.Mvvm` | 8.4.2 |
+
+These are inclusive [NuGet minimums](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning#version-ranges) with no upper bound. For example, `[18.0.0,)` allows 18.0.0 and later. Repository lock files record the versions tested here. Applications can resolve newer versions.
+
+If you reference both MVVMCompass packages directly, update them together. The library follows [Toolkit 18's dependency minimums](https://www.nuget.org/packages/CommunityToolkit.Maui/18.0.0#dependencies-body-tab). The sample uses [MAUI 11.0.20](https://github.com/dotnet/maui/releases/tag/11.0.20) for Android modal and navigation stack fixes. See the [Toolkit 18 migration checklist](https://github.com/Grzegorz1223/MVVMCompass/blob/v1.3.2/CHANGELOG.md#toolkit-18-migration) for changes to popup closing, behaviors, and bindings.
+
+The MAUI package targets .NET 11 and supports Android API 24 (7.0), iOS 15.0, Mac Catalyst 17.0 (macOS 14), and Windows 10 version 1809 or later.
 
 [ViewModel navigation](#navigate-from-a-viewmodel) · [Tabs and flyouts](#tabs-rails-and-flyouts) · [Custom toolbar](#a-toolbar-that-stays-in-place) · [Sample app](#try-the-sample)
 
@@ -346,7 +368,7 @@ These settings are independent. Defaults remain `Lazy`, `WithinTab`, and `Standa
 
 For custom desktop chrome, `TabBarContent` replaces the entire selector row, `TabBarHeight` controls its height, and `IsTabBarVisible` removes its layout space. Custom row input belongs to the app; use each item's `SelectCommand` or scoped `Select(id)`. `IsTabBarEnabled` controls the built-in selector without disabling trailing controls. `LeadingContent`, `LeadingContentWidth`, and `IsLeadingContentVisible` add a body rail below full-width shared content. `BodyRowOverlayContent` covers that rail and detail body together. All slots retain the container's binding context.
 
-The library's minimum package dependencies are MAUI Controls 11.0.10, Community Toolkit 17.0.0 and MVVM Toolkit 8.4.2. References use inclusive, unbounded ranges such as `[11.0.10,)`: the minimum version and newer versions are allowed. MVVMCompass.Maui 1.3.1 similarly requires MVVMCompass.Core 1.3.1 or newer. NuGet's plain `11.0.10` notation has the same minimum-version meaning; `[11.0.10]` would require an exact version. See [NuGet version ranges](https://learn.microsoft.com/en-us/nuget/concepts/package-versioning#version-ranges). Repository lock files record the versions tested here and do not pin consuming applications. The sample uses the same minimums. Its first tabs entry demonstrates shared history and eager roots, while the independent-history entry demonstrates the defaults.
+The first tabs entry in the sample demonstrates shared history and eager roots. The independent-history entry demonstrates the defaults.
 
 In 1.2.0, `BodyTemplate` accepts a MAUI `ControlTemplate` containing a `ContentPresenter`. It frames the tab strip, shared content, rail and detail together, leaving the header, footer and full-container overlay outside. The application supplies the border, background, corners, shadow and outer margin in that template. Set it to `null` to restore the original unframed layout without recreating destinations. `DetailMargin` insets only the detail presenter; shared content, the rail and overlays keep their bounds.
 
@@ -722,7 +744,7 @@ Open **[MVVMCompass.Sample.slnx](https://github.com/Grzegorz1223/MVVMCompass/blo
 
 | Explore | Try it |
 | --- | --- |
-| [Tabs](https://github.com/Grzegorz1223/MVVMCompass/blob/main/samples/MVVMCompass.Sample/TabsDemoView.xaml) | Try all four edges × natural/equal sizing × shared top/bottom; toggle Reports and overflow folders. |
+| [Tabs](https://github.com/Grzegorz1223/MVVMCompass/blob/main/samples/MVVMCompass.Sample/TabsDemoView.xaml) | Use the Toolkit `SegmentedControl` to switch between content and equal sizing. Move the strip to any edge, move the shared panel and toggle overflow folders. |
 | [Flyout](https://github.com/Grzegorz1223/MVVMCompass/blob/main/samples/MVVMCompass.Sample/FlyoutDemoView.xaml) | Repeated ViewModel types, nested workspaces, templates, gradient panel, shared panels, dynamic Reports, and ID/path selection. |
 | [Details](https://github.com/Grzegorz1223/MVVMCompass/blob/main/samples/MVVMCompass.Sample/DocumentView.xaml) and toolbars | Type, navigate, switch destinations, and restore retained history. |
 | [Toolkit popups](https://github.com/Grzegorz1223/MVVMCompass/blob/main/samples/MVVMCompass.Sample/DemoPopupView.xaml) and modals | Return a result, dismiss, and deny closure with `CanNavigate`. |
@@ -733,12 +755,12 @@ Open **[MVVMCompass.Sample.slnx](https://github.com/Grzegorz1223/MVVMCompass/blo
 <details>
 <summary>Build, test, and create local packages</summary>
 
-Use [global.json](https://github.com/Grzegorz1223/MVVMCompass/blob/main/global.json)'s .NET SDK and workload set, both pinned to 11.0.100. The root solution contains libraries and tests; the sample has its own solution. Install `maui-ios` as well to build the sample's iOS target on macOS.
+[global.json](https://github.com/Grzegorz1223/MVVMCompass/blob/main/global.json) pins .NET SDK 11.0.101 and workload set 11.0.101.1. The root solution contains the libraries and tests. The sample has its own solution. For the additional native targets, install `maui-ios` on macOS or `maui-windows` on Windows.
 
 ```sh
 dotnet workload install maui-android
 dotnet restore MVVMCompass.slnx --locked-mode
-dotnet build MVVMCompass.slnx --no-restore -c Release
+dotnet build MVVMCompass.slnx --no-restore -c Release -p:TreatWarningsAsErrors=true
 dotnet test --solution MVVMCompass.slnx --no-build --no-restore -c Release
 
 dotnet build samples/MVVMCompass.Sample/MVVMCompass.Sample.csproj -f net11.0-android -c Debug
@@ -747,7 +769,15 @@ dotnet pack src/MVVMCompass.Core -c Release -o ./artifacts/packages
 dotnet pack src/MVVMCompass.Maui -c Release -o ./artifacts/packages
 ```
 
-The pack commands create development NuGets and symbol packages in `artifacts/packages`. Both packages use the same version; the MAUI package depends on Core.
+The pack commands create development packages and symbol archives in `artifacts/packages`. Both packages use the same version.
+
+The locked restore selects the minimum versions for the test run above. To test the same library with the sample's dependency versions, run
+
+```sh
+dotnet test --solution MVVMCompass.slnx -c Release -p:ConsumerMauiVersion=11.0.20 -p:ConsumerToolkitVersion=18.0.0
+```
+
+Both the MAUI and compatibility tests accept either override independently. Each override combination uses a separate lock file under `obj`. Run the locked restore again before returning to the minimum versions.
 
 </details>
 
@@ -757,6 +787,15 @@ The pack commands create development NuGets and symbol packages in `artifacts/pa
 Build with `-p:NavigationSmokeBuild=true` to produce the separate `MVVMCompass.Maui.SmokeTests` assembly, which hosts the [native smoke tests](https://github.com/Grzegorz1223/MVVMCompass/tree/main/tests/MVVMCompass.Maui.SmokeTests). They exercise real controls, input, bounds, guards, bindings, retained state, and cleanup. The full suite also runs the preserved engine regression fixtures. Unavailable platform checks report skips; screen-reader interaction and real OS gestures require device testing.
 
 Automate with `MVVMCOMPASS_SMOKE=1` and optionally `MVVMCOMPASS_SMOKE_SUITE=unified` for the new API and layout matrix. Android extras: `mvvmcompass_smoke` (boolean), `mvvmcompass_smoke_suite` (string). Reports include `checks`, `skipped`, `suite`, and `failure`.
+
+Mac Catalyst is opt-in so ordinary sample builds keep their existing workload requirements. On Apple silicon, install `maui-maccatalyst` and publish the NativeAOT smoke app with
+
+```sh
+dotnet publish samples/MVVMCompass.Sample -c Release -f net11.0-maccatalyst -r maccatalyst-arm64 \
+  -p:NavigationIncludeMacCatalyst=true -p:NavigationSmokeBuild=true -p:MobileRuntime=NativeAOT -p:CreatePackage=false
+```
+
+Launch the app with `MVVMCOMPASS_SMOKE=1` and leave `MVVMCOMPASS_SMOKE_SUITE` unset for the full automated suite. The app writes `smoke-result.json` in its data directory.
 
 The focused `guards` suite includes six native alerts requiring user input. Run `maestro test -e APP_ID=<application id> tests/MVVMCompass.Maui.SmokeTests/guard-confirmations.yaml` after launching that suite. Use `MVVMCOMPASS_SMOKE_SUITE=guards-auto` to run only the automated guard checks. These include an iOS root-replacement regression checking that removing an unanswered native alert allows another confirmation on the new root.
 

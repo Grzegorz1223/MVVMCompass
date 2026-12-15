@@ -445,8 +445,8 @@ internal static class PopupOwnership
         {
             var popup = view as Popup ?? (Page == null ? null : FindPopup(Page))
                 ?? throw new InvalidOperationException("The popup content cannot be resolved.");
-            // Toolkit's INavigation.ClosePopupAsync consults Shell.Current, including
-            // in non-Shell multi-window applications. The instance resolves its own page.
+            // Close the exact instance owned by this session. Toolkit 18 scopes its
+            // navigation extension to the window, but that still targets the top popup.
             return popup is INativePopupClose native ? native.CloseNativeAsync(token) : popup.CloseAsync(token);
         }
 
@@ -504,7 +504,7 @@ internal static class PopupOwnership
         {
             try
             {
-                // Toolkit 16 reports root removal for every popup independently. The window's
+                // Toolkit reports root removal for every popup independently. The window's
                 // teardown must still finish inner sessions before starting outer cleanup.
                 if (IsEndingExternally) await external.Task;
                 await CleanupAsync(DismissalReason.DialogClosed);
@@ -552,7 +552,7 @@ internal static class PopupOwnership
                 }
                 catch (Exception error) when (error is not (OperationCanceledException or InvalidPopupOperationException))
                 {
-                    // Toolkit 16 swallows other navigation exceptions and reports a successful
+                    // Toolkit 18 still swallows other navigation exceptions and reports a successful
                     // close. Carry the failure through its cancellation path, then unwrap it at
                     // our close boundary so guards, native vetoes and caller errors keep their types.
                     throw new PopupNavigationException(error);

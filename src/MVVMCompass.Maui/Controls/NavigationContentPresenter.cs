@@ -1,9 +1,10 @@
+using CommunityToolkit.Maui;
 using Microsoft.Maui.Controls.Shapes;
 
 namespace MVVMCompass;
 
 /// <summary>Transitions screen bodies inside a clipped region, leaving surrounding controls mounted.</summary>
-public sealed class NavigationContentPresenter : ContentView
+public sealed partial class NavigationContentPresenter : ContentView
 {
     private readonly Grid bodies = new();
     private readonly RectangleGeometry clip = new();
@@ -16,14 +17,14 @@ public sealed class NavigationContentPresenter : ContentView
         SizeChanged += (_, _) => clip.Rect = new Rect(0, 0, Math.Max(0, Width), Math.Max(0, Height));
     }
 
-    /// <summary>Identifies whether body transitions animate.</summary>
-    public static readonly BindableProperty AnimateNavigationProperty = BindableProperty.Create(nameof(AnimateNavigation), typeof(bool), typeof(NavigationContentPresenter), true);
-    /// <summary>Identifies transition duration in milliseconds.</summary>
-    public static readonly BindableProperty TransitionDurationProperty = BindableProperty.Create(nameof(TransitionDuration), typeof(uint), typeof(NavigationContentPresenter), (uint)180);
     /// <summary>Gets or sets whether body navigation animates.</summary>
-    public bool AnimateNavigation { get => (bool)GetValue(AnimateNavigationProperty); set => SetValue(AnimateNavigationProperty, value); }
+    [BindableProperty]
+    public partial bool AnimateNavigation { get; set; } = true;
+
     /// <summary>Gets or sets transition duration in milliseconds.</summary>
-    public uint TransitionDuration { get => (uint)GetValue(TransitionDurationProperty); set => SetValue(TransitionDurationProperty, value); }
+    [BindableProperty]
+    public partial uint TransitionDuration { get; set; } = 180u;
+
     /// <summary>Gets the currently presented body.</summary>
     public View? CurrentContent { get; private set; }
 

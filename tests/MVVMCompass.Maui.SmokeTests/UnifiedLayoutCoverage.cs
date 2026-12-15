@@ -81,6 +81,36 @@ internal sealed partial class UnifiedNativeCoverage
         view.WidthRequest = -1; view.HorizontalOptions = LayoutOptions.Fill;
     }
 
+#if WINDOWS
+    internal async Task PopupWindowCloseAsync(MauiNavigationHostFactory factory)
+    {
+        var origin = Current;
+        var opened = await factory.OpenWindow<WelcomeViewModel>(window => window.Title = "Popup window");
+        Success(opened.Navigation, "initialize a second window");
+        var window = opened.Window!;
+        try
+        {
+            var model = ViewModelTree.Collect(window.Page, true).OfType<WelcomeViewModel>().Single();
+            var showing = model.Navigation.DisplayPopup<DemoPopupViewModel, string>();
+            await Until(() => window.Navigation.ModalStack.Count > 0);
+            var popup = Descendants(window.Navigation.ModalStack[^1]).OfType<DemoPopupView>().Single();
+            await Ready(popup);
+            popup.ViewModel.AllowNavigation = false;
+            Application.Current!.CloseWindow(window);
+            await opened.Closed.WaitAsync(TimeSpan.FromSeconds(12));
+            var result = await showing.WaitAsync(TimeSpan.FromSeconds(12));
+            Check(result.Reason == DismissalReason.WindowClosed && popup.ViewModel.Resource.Disposals == 1
+                && popup.ViewModel.Dismissals == 1, "window closure cleans up a guarded popup once");
+            Check(ReferenceEquals(Current, origin) && !origin.IsDismissed && host.Window.Navigation.ModalStack.Count == 0,
+                "closing a popup window preserves the original window");
+        }
+        finally
+        {
+            if (Application.Current!.Windows.Contains(window)) Application.Current.CloseWindow(window);
+        }
+    }
+#endif
+
     private async Task NativePopupBackAsync(DemoViewModel origin)
     {
         var contentContext = Root;

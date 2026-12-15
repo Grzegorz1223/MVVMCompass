@@ -28,6 +28,9 @@ public sealed class SmokeRunner(IServiceProvider services, MauiNavigationHostFac
             if (suite is not ("ui" or "tabs" or "guards" or "guards-auto"))
             {
                 await new UnifiedNativeCoverage(host, Check).RunAsync();
+#if WINDOWS
+                await new UnifiedNativeCoverage(host, Check).PopupWindowCloseAsync(factory);
+#endif
                 await new UnifiedNativeCoverage(host, Check).ApplicationRootsAsync(factory);
                 await new UnifiedNativeCoverage(host, Check).DeferredPopupsAsync(services.GetRequiredService<PopupLifecycleProbe>(), factory);
             }
@@ -94,7 +97,8 @@ internal sealed partial class UnifiedNativeCoverage(MauiNavigationHost host, Act
         {
             parent.TabPosition = position; parent.ItemSizing = sizing; parent.SharedPosition = sharedPosition;
             var selector = position is TabBarPosition.Left or TabBarPosition.Right ? child.View.RailSelector : child.View.TabSelector;
-            await Ready(selector); await Task.Delay(80);
+            await Ready(selector);
+            await NativeCoveragePlatform.WaitForPendingUiAsync(selector);
             var label = $"{position}/{sizing}/{sharedPosition}";
             CheckPlacement(child.View, shared!, position, sharedPosition, label);
             var buttons = Descendants(selector).OfType<Button>().Where(button => button.AutomationId?.StartsWith("destination-", StringComparison.Ordinal) == true).ToArray();
@@ -194,6 +198,24 @@ internal sealed partial class UnifiedNativeCoverage(MauiNavigationHost host, Act
     private async Task ModalAndPopupAsync()
     {
         var origin = Current;
+#if ANDROID || WINDOWS
+        // Exercise MAUI's nonanimated path without any MVVMCompass presentation waits in between.
+        var navigation = host.Window.Navigation;
+        var depth = navigation.ModalStack.Count;
+        var page = new ContentPage { Content = new Label { Text = "Immediate dismissal" } };
+        await navigation.PushModalAsync(page, false);
+#if ANDROID
+        var native = (Android.Views.View)page.Handler!.PlatformView!;
+#endif
+        var popped = await navigation.PopModalAsync(false);
+#if ANDROID
+        await Until(() => native.Handle == IntPtr.Zero || !native.IsAttachedToWindow);
+#else
+        await Until(() => !page.IsLoaded);
+#endif
+        Check(ReferenceEquals(page, popped) && navigation.ModalStack.Count == depth && ReferenceEquals(origin, Current),
+            "immediate nonanimated modal pop removes the native view and restores the origin");
+#endif
         Success(await origin.Navigation.NavigateTo<DemoModalViewModel>(), "open registered modal");
         var modal = Current;
         Check(Root.IsModal && Root.LeadingAction == NavigationLeadingAction.Close, "modal supplies independent automatic close action");

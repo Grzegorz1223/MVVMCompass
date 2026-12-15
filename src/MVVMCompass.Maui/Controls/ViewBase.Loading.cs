@@ -1,31 +1,25 @@
+using CommunityToolkit.Maui;
+
 namespace MVVMCompass;
 
 /// <summary>Observable state supplied to a customer loading presentation.</summary>
-public sealed class LoadingPresentationContext : BindableObject
+public sealed partial class LoadingPresentationContext : BindableObject
 {
-    /// <summary>Identifies the active loading category.</summary>
-    private static readonly BindablePropertyKey LoadingTypePropertyKey = BindableProperty.CreateReadOnly(nameof(LoadingType),
-        typeof(LoadingType), typeof(LoadingPresentationContext), LoadingType.Loading);
-    /// <summary>Identifies the active loading category.</summary>
-    public static readonly BindableProperty LoadingTypeProperty = LoadingTypePropertyKey.BindableProperty;
-    /// <summary>Identifies the binding context of the view that declared the loading template.</summary>
-    private static readonly BindablePropertyKey OwnerPropertyKey = BindableProperty.CreateReadOnly(nameof(Owner),
-        typeof(object), typeof(LoadingPresentationContext), null);
-    /// <summary>Identifies the binding context of the view that declared the loading template.</summary>
-    public static readonly BindableProperty OwnerProperty = OwnerPropertyKey.BindableProperty;
-
     /// <summary>Gets the most recent active loading category, or Loading for direct IsBusy state.</summary>
-    public LoadingType LoadingType => (LoadingType)GetValue(LoadingTypeProperty);
+    [BindableProperty]
+    public partial LoadingType LoadingType { get; } = LoadingType.Loading;
+
     /// <summary>Gets the binding context of the view that declared the active loading template.</summary>
-    public object? Owner => GetValue(OwnerProperty);
+    [BindableProperty]
+    public partial object? Owner { get; }
 
     internal void Update(LoadingType type, object? owner)
     {
-        SetValue(LoadingTypePropertyKey, type);
-        SetValue(OwnerPropertyKey, owner);
+        SetValue(loadingTypePropertyKey, type);
+        SetValue(ownerPropertyKey, owner);
     }
 
-    internal void Clear() => SetValue(OwnerPropertyKey, null);
+    internal void Clear() => SetValue(ownerPropertyKey, null);
 }
 
 public abstract partial class ViewBase
@@ -33,37 +27,32 @@ public abstract partial class ViewBase
     private readonly object loadingGate = new();
     private readonly List<LoadingToken> loadingTokens = [];
 
-    /// <summary>Identifies custom loading content inherited by the active screens inside this view or container.</summary>
-    public static readonly BindableProperty BusyOverlayTemplateProperty = BindableProperty.Create(nameof(BusyOverlayTemplate),
-        typeof(DataTemplate), typeof(ViewBase), null, propertyChanged: BusyPresentationChanged);
-    /// <summary>Identifies typed customer loading content inherited by active screens inside this view or container.</summary>
-    public static readonly BindableProperty LoadingPresentationTemplateProperty = BindableProperty.Create(nameof(LoadingPresentationTemplate),
-        typeof(DataTemplate), typeof(ViewBase), null, propertyChanged: BusyPresentationChanged);
-    /// <summary>Identifies the backdrop behind runtime loading content. Null inherits; a transparent brush explicitly removes the tint.</summary>
-    public static readonly BindableProperty LoadingBackdropProperty = BindableProperty.Create(nameof(LoadingBackdrop),
-        typeof(Brush), typeof(ViewBase), null, propertyChanged: (bindable, _, value) =>
-        {
-            var view = (ViewBase)bindable;
-            if (value is Brush brush) SetInheritedBindingContext(brush, view.BindingContext);
-            view.NotifyLoadingStateChanged();
-        });
-    /// <summary>Identifies whether the default indicator is used when no active custom template is supplied.</summary>
-    public static readonly BindableProperty UseDefaultBusyIndicatorProperty = BindableProperty.Create(nameof(UseDefaultBusyIndicator),
-        typeof(bool), typeof(ViewBase), true, propertyChanged: BusyPresentationChanged);
-
     /// <summary>Gets or sets a loading template. Null inherits the closest active ancestor's template.</summary>
     /// <remarks>The window/modal root renders one overlay. Content inherits the declaring view's binding context and resources,
     /// is reused while that view/template remains active, and is shown from the deepest active screen's IsBusy state.</remarks>
-    public DataTemplate? BusyOverlayTemplate { get => (DataTemplate?)GetValue(BusyOverlayTemplateProperty); set => SetValue(BusyOverlayTemplateProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(BusyPresentationChanged))]
+    public partial DataTemplate? BusyOverlayTemplate { get; set; }
+
     /// <summary>Gets or sets a loading template whose binding context reports the loading category and declaring owner.</summary>
     /// <remarks>The closest active declaration wins. On the same view this template takes precedence over BusyOverlayTemplate.</remarks>
-    public DataTemplate? LoadingPresentationTemplate
-    { get => (DataTemplate?)GetValue(LoadingPresentationTemplateProperty); set => SetValue(LoadingPresentationTemplateProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(BusyPresentationChanged))]
+    public partial DataTemplate? LoadingPresentationTemplate { get; set; }
+
     /// <summary>Gets or sets the loading backdrop independently of template selection. Null inherits the nearest active ancestor; the library fallback is #33FFFFFF.</summary>
-    public Brush? LoadingBackdrop { get => (Brush?)GetValue(LoadingBackdropProperty); set => SetValue(LoadingBackdropProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(LoadingBackdropChanged))]
+    public partial Brush? LoadingBackdrop { get; set; }
+
     /// <summary>Gets or sets whether this view and its active descendants allow the default indicator. The default is true. Custom templates take precedence.</summary>
     /// <remarks>Any active ancestor can disable the fallback. This changes visual presentation only; it does not change IsBusy or navigation guards.</remarks>
-    public bool UseDefaultBusyIndicator { get => (bool)GetValue(UseDefaultBusyIndicatorProperty); set => SetValue(UseDefaultBusyIndicatorProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(BusyPresentationChanged))]
+    public partial bool UseDefaultBusyIndicator { get; set; } = true;
+
+    private static void LoadingBackdropChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (ViewBase)bindable;
+        if (newValue is Brush brush) SetInheritedBindingContext(brush, view.BindingContext);
+        view.NotifyLoadingStateChanged();
+    }
 
     private static void BusyPresentationChanged(BindableObject bindable, object oldValue, object newValue) =>
         ((ViewBase)bindable).Navigator?.Context.RootContext.View.RefreshBusy();

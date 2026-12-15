@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Maui;
 using Microsoft.Extensions.DependencyInjection;
 using MVVMCompass.Services;
 
@@ -6,35 +7,37 @@ namespace MVVMCompass;
 
 public abstract partial class ViewBase
 {
-    /// <summary>Identifies the optional right-swipe Back gesture for this screen or container's active body.</summary>
-    public static readonly BindableProperty IsBackSwipeEnabledProperty = BindableProperty.Create(nameof(IsBackSwipeEnabled), typeof(bool), typeof(ViewBase), false,
-        propertyChanged: (view, _, _) => ((ViewBase)view).Navigator?.Context.RootContext.RefreshState());
     /// <summary>Enables a right swipe on the active body. CanNavigate guards it just like toolbar and platform Back.</summary>
-    public bool IsBackSwipeEnabled { get => (bool)GetValue(IsBackSwipeEnabledProperty); set => SetValue(IsBackSwipeEnabledProperty, value); }
-    /// <summary>Identifies Title.</summary>
-    public static readonly BindableProperty TitleProperty = BindableProperty.Create(nameof(Title), typeof(string), typeof(ViewBase), string.Empty, propertyChanged: VisualChanged);
+    [BindableProperty(PropertyChangedMethodName = nameof(BackSwipeChanged))]
+    public partial bool IsBackSwipeEnabled { get; set; }
+
     /// <summary>The default toolbar title.</summary>
-    public string? Title { get => (string?)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
-    /// <summary>Identifies ToolbarCenterContent.</summary>
-    public static readonly BindableProperty ToolbarCenterContentProperty = BindableProperty.Create(nameof(ToolbarCenterContent), typeof(View), typeof(ViewBase), null, propertyChanged: VisualChanged);
+    [BindableProperty(PropertyChangedMethodName = nameof(VisualChanged))]
+    public partial string? Title { get; set; } = "";
+
     /// <summary>Persistent custom content in the toolbar center.</summary>
-    public View? ToolbarCenterContent { get => (View?)GetValue(ToolbarCenterContentProperty); set => SetValue(ToolbarCenterContentProperty, value); }
-    /// <summary>Identifies ToolbarCenterTemplate.</summary>
-    public static readonly BindableProperty ToolbarCenterTemplateProperty = BindableProperty.Create(nameof(ToolbarCenterTemplate), typeof(DataTemplate), typeof(ViewBase), null, propertyChanged: VisualChanged);
+    [BindableProperty(PropertyChangedMethodName = nameof(VisualChanged))]
+    public partial View? ToolbarCenterContent { get; set; }
+
     /// <summary>The toolbar center template.</summary>
-    public DataTemplate? ToolbarCenterTemplate { get => (DataTemplate?)GetValue(ToolbarCenterTemplateProperty); set => SetValue(ToolbarCenterTemplateProperty, value); }
-    /// <summary>Identifies ToolbarItemTemplate.</summary>
-    public static readonly BindableProperty ToolbarItemTemplateProperty = BindableProperty.Create(nameof(ToolbarItemTemplate), typeof(DataTemplate), typeof(ViewBase), null, propertyChanged: VisualChanged);
+    [BindableProperty(PropertyChangedMethodName = nameof(VisualChanged))]
+    public partial DataTemplate? ToolbarCenterTemplate { get; set; }
+
     /// <summary>The template for each right-side toolbar button.</summary>
-    public DataTemplate? ToolbarItemTemplate { get => (DataTemplate?)GetValue(ToolbarItemTemplateProperty); set => SetValue(ToolbarItemTemplateProperty, value); }
-    /// <summary>Identifies ToolbarLeadingTemplate.</summary>
-    public static readonly BindableProperty ToolbarLeadingTemplateProperty = BindableProperty.Create(nameof(ToolbarLeadingTemplate), typeof(DataTemplate), typeof(ViewBase), null, propertyChanged: VisualChanged);
+    [BindableProperty(PropertyChangedMethodName = nameof(VisualChanged))]
+    public partial DataTemplate? ToolbarItemTemplate { get; set; }
+
     /// <summary>The template for the automatic Back, Menu, or Close button.</summary>
-    public DataTemplate? ToolbarLeadingTemplate { get => (DataTemplate?)GetValue(ToolbarLeadingTemplateProperty); set => SetValue(ToolbarLeadingTemplateProperty, value); }
-    /// <summary>Identifies IsToolbarVisible.</summary>
-    public static readonly BindableProperty IsToolbarVisibleProperty = BindableProperty.Create(nameof(IsToolbarVisible), typeof(bool?), typeof(ViewBase), null, propertyChanged: VisualChanged);
+    [BindableProperty(PropertyChangedMethodName = nameof(VisualChanged))]
+    public partial DataTemplate? ToolbarLeadingTemplate { get; set; }
+
     /// <summary>Toolbar visibility, inherited when unset.</summary>
-    public bool? IsToolbarVisible { get => (bool?)GetValue(IsToolbarVisibleProperty); set => SetValue(IsToolbarVisibleProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(VisualChanged))]
+    public partial bool? IsToolbarVisible { get; set; }
+
+    private static void BackSwipeChanged(BindableObject view, object oldValue, object newValue) =>
+        ((ViewBase)view).Navigator?.Context.RootContext.RefreshState();
+
     /// <summary>Gets right-side toolbar actions. An empty, explicitly assigned collection clears inherited actions.</summary>
     public ObservableCollection<ToolbarButton> ToolbarItems
     {

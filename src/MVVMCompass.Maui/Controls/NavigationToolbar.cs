@@ -2,11 +2,13 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
+using CommunityToolkit.Maui;
+using Microsoft.Maui.Layouts;
 
 namespace MVVMCompass;
 
 /// <summary>A persistent, fully custom toolbar with automatic navigation and configurable center/actions.</summary>
-public sealed class NavigationToolbar : ContentView
+public sealed partial class NavigationToolbar : ContentView
 {
     private readonly Grid layout = new() { ColumnDefinitions = [new(GridLength.Auto), new(GridLength.Star), new(GridLength.Auto)], ColumnSpacing = 4 };
     private readonly ContentView leadingHost = new() { HorizontalOptions = LayoutOptions.Start, VerticalOptions = LayoutOptions.Center };
@@ -61,32 +63,30 @@ public sealed class NavigationToolbar : ContentView
         Definition = new NavigationToolbarDefinition();
     }
 
-    /// <summary>Identifies bindable toolbar content and actions, also usable outside a navigation host.</summary>
-    public static readonly BindableProperty DefinitionProperty = BindableProperty.Create(nameof(Definition), typeof(NavigationToolbarDefinition), typeof(NavigationToolbar), propertyChanged: RefreshProperty);
-    /// <summary>Identifies foreground color for the default title and buttons.</summary>
-    public static readonly BindableProperty ForegroundColorProperty = BindableProperty.Create(nameof(ForegroundColor), typeof(Color), typeof(NavigationToolbar), Colors.Black, propertyChanged: AppearanceChanged);
-    private static readonly BindablePropertyKey EffectiveBackgroundPropertyKey = BindableProperty.CreateReadOnly(nameof(EffectiveBackground), typeof(Brush), typeof(NavigationToolbar), null);
-    /// <summary>Identifies the resolved background exposed to custom templates.</summary>
-    public static readonly BindableProperty EffectiveBackgroundProperty = EffectiveBackgroundPropertyKey.BindableProperty;
-    private static readonly BindablePropertyKey EffectiveForegroundColorPropertyKey = BindableProperty.CreateReadOnly(nameof(EffectiveForegroundColor), typeof(Color), typeof(NavigationToolbar), Colors.Black);
-    /// <summary>Identifies the resolved foreground exposed to custom templates.</summary>
-    public static readonly BindableProperty EffectiveForegroundColorProperty = EffectiveForegroundColorPropertyKey.BindableProperty;
-    /// <summary>Identifies the default button style.</summary>
-    public static readonly BindableProperty ButtonStyleProperty = BindableProperty.Create(nameof(ButtonStyle), typeof(Style), typeof(NavigationToolbar), propertyChanged: RebuildActionsProperty);
-    /// <summary>Identifies a navigation-button template bound to this toolbar and LeadingCommand.</summary>
-    public static readonly BindableProperty LeadingButtonTemplateProperty = BindableProperty.Create(nameof(LeadingButtonTemplate), typeof(DataTemplate), typeof(NavigationToolbar), propertyChanged: RefreshProperty);
     /// <summary>Gets or sets the default foreground color.</summary>
-    public Color ForegroundColor { get => (Color)GetValue(ForegroundColorProperty); set => SetValue(ForegroundColorProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(AppearanceChanged))]
+    public partial Color ForegroundColor { get; set; } = Colors.Black;
+
     /// <summary>Gets the active screen's inherited background, falling back to this toolbar's configured Background.</summary>
-    public Brush? EffectiveBackground => (Brush?)GetValue(EffectiveBackgroundProperty);
+    [BindableProperty]
+    public partial Brush? EffectiveBackground { get; }
+
     /// <summary>Gets the active screen's inherited foreground, falling back to ForegroundColor.</summary>
-    public Color EffectiveForegroundColor => (Color)GetValue(EffectiveForegroundColorProperty);
+    [BindableProperty]
+    public partial Color EffectiveForegroundColor { get; } = Colors.Black;
+
     /// <summary>Gets or sets a style applied to default toolbar buttons.</summary>
-    public Style? ButtonStyle { get => (Style?)GetValue(ButtonStyleProperty); set => SetValue(ButtonStyleProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(RebuildActionsProperty))]
+    public partial Style? ButtonStyle { get; set; }
+
     /// <summary>Gets or sets a template for the automatic navigation button.</summary>
-    public DataTemplate? LeadingButtonTemplate { get => (DataTemplate?)GetValue(LeadingButtonTemplateProperty); set => SetValue(LeadingButtonTemplateProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(RefreshProperty))]
+    public partial DataTemplate? LeadingButtonTemplate { get; set; }
+
     /// <summary>Gets or sets toolbar content and actions. A navigation host supplies this from its defaults.</summary>
-    public NavigationToolbarDefinition? Definition { get => (NavigationToolbarDefinition?)GetValue(DefinitionProperty); set => SetValue(DefinitionProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(RefreshProperty))]
+    public partial NavigationToolbarDefinition? Definition { get; set; }
+
     /// <summary>Gets the library-owned navigation command for custom leading-button templates.</summary>
     public ICommand LeadingCommand { get; }
     /// <summary>Gets the navigation action's accessible name.</summary>
@@ -118,8 +118,8 @@ public sealed class NavigationToolbar : ContentView
         if (layout == null) return;
         var background = appearanceDefinitions.FirstOrDefault(item => item.Background != null)?.Background ?? Background;
         var foreground = appearanceDefinitions.FirstOrDefault(item => item.ForegroundColor != null)?.ForegroundColor ?? ForegroundColor;
-        SetValue(EffectiveBackgroundPropertyKey, background);
-        SetValue(EffectiveForegroundColorPropertyKey, foreground);
+        SetValue(effectiveBackgroundPropertyKey, background);
+        SetValue(effectiveForegroundColorPropertyKey, foreground);
         layout.Background = background;
         title.TextColor = leading.TextColor = foreground;
         foreach (var action in actions.OfType<ToolbarActionView>()) action.SetForeground(foreground);
@@ -352,7 +352,12 @@ public sealed class NavigationToolbar : ContentView
     /// <summary>Fits the action area to the current measure constraint before sizing the center.</summary>
     protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
     {
-        Balance(widthConstraint, heightConstraint);
+        // A parent may measure a narrow, centered toolbar with the full window width.
+        // Resolve the toolbar's own width before reserving equal space on both sides.
+        IView view = this;
+        var width = LayoutManager.ResolveConstraints(widthConstraint, view.Width, widthConstraint,
+            view.MinimumWidth, view.MaximumWidth);
+        Balance(width, heightConstraint);
         return base.MeasureOverride(widthConstraint, heightConstraint);
     }
 

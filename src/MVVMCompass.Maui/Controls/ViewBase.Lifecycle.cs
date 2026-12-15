@@ -1,3 +1,4 @@
+using CommunityToolkit.Maui;
 using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
 using Microsoft.Maui.Dispatching;
@@ -7,11 +8,12 @@ namespace MVVMCompass;
 
 public abstract partial class ViewBase
 {
-    /// <summary>Identifies the visual busy overlay. It does not veto navigation.</summary>
-    public static readonly BindableProperty IsBusyProperty = BindableProperty.Create(nameof(IsBusy), typeof(bool), typeof(ViewBase), false,
-        propertyChanged: (view, _, _) => ((ViewBase)view).NotifyLoadingStateChanged());
     /// <summary>Gets or sets the busy overlay independently of CanNavigate.</summary>
-    public bool IsBusy { get => (bool)GetValue(IsBusyProperty); set => SetValue(IsBusyProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(BusyChanged))]
+    public partial bool IsBusy { get; set; }
+
+    private static void BusyChanged(BindableObject view, object oldValue, object newValue) =>
+        ((ViewBase)view).NotifyLoadingStateChanged();
 
     private void AttachModelEvents()
     {

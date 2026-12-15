@@ -109,13 +109,15 @@ public class TabsDemoViewModel : ContainerDemoViewModel
     public TabBarPosition TabPosition { get => tabPosition; set => SetProperty(ref tabPosition, value); }
     public TabItemSizing ItemSizing { get => itemSizing; set => SetProperty(ref itemSizing, value); }
     public IReadOnlyList<TabBarPosition> TabPositions { get; } = Enum.GetValues<TabBarPosition>();
-    public IReadOnlyList<TabItemSizing> ItemSizes { get; } = Enum.GetValues<TabItemSizing>();
+    // Moving the shared panel briefly detaches its binding context. Keep the segments
+    // in place so the control never writes an empty selection (-1) into the enum.
+    public static IReadOnlyList<string> ItemSizes { get; } = Enum.GetNames<TabItemSizing>();
     public bool FeatureEnabled => feature;
     public IAsyncRelayCommand ToggleFeatureCommand { get; }
     public IAsyncRelayCommand ToggleOverflowCommand { get; }
     internal Task<NavigationResult> ReplaceItems(IEnumerable<NavigationItem> items) => SetTabs(items);
     public override async Task BeforeFirstShown() => await Apply(SetTabs(Items(false)));
-    internal static IReadOnlyList<NavigationItem> Items(bool reports, bool overflow = false) =>
+    internal static NavigationItem[] Items(bool reports, bool overflow = false) =>
     [
         new(typeof(DocumentViewModel), "Inbox", "inbox", new() { ["caption"] = "Inbox" }),
         new(typeof(DocumentViewModel), "Archive", "archive", new() { ["caption"] = "Archive" }),
@@ -159,7 +161,7 @@ public sealed class FlyoutDemoViewModel : ContainerDemoViewModel
     public IAsyncRelayCommand ToggleFeatureCommand { get; }
     internal Task<NavigationResult> ReplaceItems(IEnumerable<NavigationItem> items) => SetFlyoutItems(items);
     public override async Task BeforeFirstShown() => await Apply(SetFlyoutItems(Items(false)));
-    internal static IReadOnlyList<NavigationItem> Items(bool reports) =>
+    internal static NavigationItem[] Items(bool reports) =>
     [
         new(typeof(TabsDemoViewModel), "Workspace tabs", "workspace"),
         new(typeof(DocumentViewModel), "Personal", "personal", new() { ["caption"] = "Personal documents" }),

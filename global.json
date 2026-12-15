@@ -1,7 +1,8 @@
 {
   "sdk": {
-    "version": "11.0.100",
-    "workloadVersion": "11.0.100",
+    "version": "11.0.101",
+    "workloadVersion": "11.0.101.1",
+    "paths": [ "$host$", "artifacts/dotnet" ],
     "rollForward": "disable",
     "allowPrerelease": false
   },

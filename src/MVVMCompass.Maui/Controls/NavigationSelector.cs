@@ -1,10 +1,11 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
+using CommunityToolkit.Maui;
 
 namespace MVVMCompass;
 
 /// <summary>A templated destination selector with library-owned pointer, keyboard, and accessibility actions.</summary>
-public sealed class NavigationSelector : ContentView
+public sealed partial class NavigationSelector : ContentView
 {
     private readonly Grid items = new() { ColumnSpacing = 4, RowSpacing = 4 };
     private readonly ScrollView scroll;
@@ -19,53 +20,55 @@ public sealed class NavigationSelector : ContentView
         scroll = new ScrollView { HorizontalScrollBarVisibility = ScrollBarVisibility.Never, VerticalScrollBarVisibility = ScrollBarVisibility.Never };
         Rebuild();
     }
-    /// <summary>Identifies the destination metadata supplied by navigation.</summary>
-    public static readonly BindableProperty ItemsSourceProperty = BindableProperty.Create(nameof(ItemsSource), typeof(IEnumerable<NavigationItemContext>), typeof(NavigationSelector), propertyChanged: Changed);
-    /// <summary>Identifies selection input availability independently of trailing controls.</summary>
-    public static readonly BindableProperty IsSelectionEnabledProperty = BindableProperty.Create(nameof(IsSelectionEnabled), typeof(bool), typeof(NavigationSelector), true,
-        propertyChanged: (bindable, _, value) => { foreach (var cell in ((NavigationSelector)bindable).cells.Values) cell.IsEnabled = (bool)value; });
+
     /// <summary>Gets or sets whether destination input is available. Other selector content remains enabled.</summary>
-    public bool IsSelectionEnabled { get => (bool)GetValue(IsSelectionEnabledProperty); set => SetValue(IsSelectionEnabledProperty, value); }
-    /// <summary>Identifies the common item template.</summary>
-    public static readonly BindableProperty ItemTemplateProperty = BindableProperty.Create(nameof(ItemTemplate), typeof(DataTemplate), typeof(NavigationSelector), propertyChanged: Changed);
-    /// <summary>Identifies the selected item template.</summary>
-    public static readonly BindableProperty SelectedItemTemplateProperty = BindableProperty.Create(nameof(SelectedItemTemplate), typeof(DataTemplate), typeof(NavigationSelector), propertyChanged: Changed);
-    /// <summary>Identifies the unselected item template.</summary>
-    public static readonly BindableProperty UnselectedItemTemplateProperty = BindableProperty.Create(nameof(UnselectedItemTemplate), typeof(DataTemplate), typeof(NavigationSelector), propertyChanged: Changed);
-    /// <summary>Identifies selector orientation.</summary>
-    public static readonly BindableProperty OrientationProperty = BindableProperty.Create(nameof(Orientation), typeof(StackOrientation), typeof(NavigationSelector), StackOrientation.Horizontal, propertyChanged: Changed);
-    /// <summary>Identifies natural or equal item sizing.</summary>
-    public static readonly BindableProperty ItemSizingProperty = BindableProperty.Create(nameof(ItemSizing), typeof(TabItemSizing), typeof(NavigationSelector), TabItemSizing.Content, propertyChanged: Changed);
-    /// <summary>Identifies spacing between destination items.</summary>
-    public static readonly BindableProperty ItemSpacingProperty = BindableProperty.Create(nameof(ItemSpacing), typeof(double), typeof(NavigationSelector), 4d,
-        validateValue: (_, value) => double.IsFinite((double)value) && (double)value >= 0, propertyChanged: SpacingChanged);
-    /// <summary>Identifies scrollbar visibility on the selector's scrolling axis.</summary>
-    public static readonly BindableProperty ScrollBarVisibilityProperty = BindableProperty.Create(nameof(ScrollBarVisibility), typeof(ScrollBarVisibility), typeof(NavigationSelector), ScrollBarVisibility.Never,
-        validateValue: (_, value) => Enum.IsDefined((ScrollBarVisibility)value), propertyChanged: SpacingChanged);
-    /// <summary>Identifies content reserved between the two halves of the destination items.</summary>
-    public static readonly BindableProperty CenterContentProperty = BindableProperty.Create(nameof(CenterContent), typeof(View), typeof(NavigationSelector), propertyChanged: Changed);
-    /// <summary>Identifies content reserved after destination items.</summary>
-    public static readonly BindableProperty TrailingContentProperty = BindableProperty.Create(nameof(TrailingContent), typeof(View), typeof(NavigationSelector), propertyChanged: Changed);
+    [BindableProperty(PropertyChangedMethodName = nameof(SelectionEnabledChanged))]
+    public partial bool IsSelectionEnabled { get; set; } = true;
+
     /// <summary>Gets or sets committed destination metadata.</summary>
-    public IEnumerable<NavigationItemContext>? ItemsSource { get => (IEnumerable<NavigationItemContext>?)GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(Changed))]
+    public partial IEnumerable<NavigationItemContext>? ItemsSource { get; set; }
+
     /// <summary>Gets or sets the common template, bound to NavigationItemContext.</summary>
-    public DataTemplate? ItemTemplate { get => (DataTemplate?)GetValue(ItemTemplateProperty); set => SetValue(ItemTemplateProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(Changed))]
+    public partial DataTemplate? ItemTemplate { get; set; }
+
     /// <summary>Gets or sets the selected appearance.</summary>
-    public DataTemplate? SelectedItemTemplate { get => (DataTemplate?)GetValue(SelectedItemTemplateProperty); set => SetValue(SelectedItemTemplateProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(Changed))]
+    public partial DataTemplate? SelectedItemTemplate { get; set; }
+
     /// <summary>Gets or sets the unselected appearance.</summary>
-    public DataTemplate? UnselectedItemTemplate { get => (DataTemplate?)GetValue(UnselectedItemTemplateProperty); set => SetValue(UnselectedItemTemplateProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(Changed))]
+    public partial DataTemplate? UnselectedItemTemplate { get; set; }
+
     /// <summary>Gets or sets horizontal tabs or a vertical rail/menu.</summary>
-    public StackOrientation Orientation { get => (StackOrientation)GetValue(OrientationProperty); set => SetValue(OrientationProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(Changed))]
+    public partial StackOrientation Orientation { get; set; } = StackOrientation.Horizontal;
+
     /// <summary>Gets or sets equal shares or natural item sizes.</summary>
-    public TabItemSizing ItemSizing { get => (TabItemSizing)GetValue(ItemSizingProperty); set => SetValue(ItemSizingProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(Changed))]
+    public partial TabItemSizing ItemSizing { get; set; } = TabItemSizing.Content;
+
     /// <summary>Gets or sets the gap between items in device-independent units. The default is 4.</summary>
-    public double ItemSpacing { get => (double)GetValue(ItemSpacingProperty); set => SetValue(ItemSpacingProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(SpacingChanged), ValidateValueMethodName = nameof(LayoutValidation.Spacing))]
+    public partial double ItemSpacing { get; set; } = 4d;
+
     /// <summary>Gets or sets the native scrollbar policy for natural-size items. Equal-size items do not scroll.</summary>
-    public ScrollBarVisibility ScrollBarVisibility { get => (ScrollBarVisibility)GetValue(ScrollBarVisibilityProperty); set => SetValue(ScrollBarVisibilityProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(SpacingChanged), ValidateValueMethodName = nameof(LayoutValidation.ScrollBar))]
+    public partial ScrollBarVisibility ScrollBarVisibility { get; set; } = ScrollBarVisibility.Never;
+
     /// <summary>Gets or sets shared strip content. It retains the container model as its binding context.</summary>
-    public View? CenterContent { get => (View?)GetValue(CenterContentProperty); set => SetValue(CenterContentProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(Changed))]
+    public partial View? CenterContent { get; set; }
+
     /// <summary>Gets or sets ordinary interactive content after visible items. It inherits the selector's context and scrolls with natural-size items.</summary>
-    public View? TrailingContent { get => (View?)GetValue(TrailingContentProperty); set => SetValue(TrailingContentProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(Changed))]
+    public partial View? TrailingContent { get; set; }
+
+    private static void SelectionEnabledChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        foreach (var cell in ((NavigationSelector)bindable).cells.Values) cell.IsEnabled = (bool)newValue;
+    }
 
     private static void Changed(BindableObject bindable, object oldValue, object newValue) => ((NavigationSelector)bindable).Rebuild();
     private static void SpacingChanged(BindableObject bindable, object oldValue, object newValue) => ((NavigationSelector)bindable).ApplyScrollSettings();

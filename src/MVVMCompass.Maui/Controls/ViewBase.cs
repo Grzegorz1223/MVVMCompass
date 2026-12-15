@@ -1,3 +1,4 @@
+using CommunityToolkit.Maui;
 using MVVMCompass.Core;
 using MVVMCompass.Interfaces;
 
@@ -16,14 +17,16 @@ public abstract partial class ViewBase : ContentView, IHasVM
         AttachNavigationEvents();
     }
 
-    /// <summary>Identifies the screen's toolbar configuration.</summary>
-    public static readonly BindableProperty ToolbarProperty = BindableProperty.Create(nameof(Toolbar),
-        typeof(NavigationToolbarDefinition), typeof(ViewBase), propertyChanged: (view, _, _) => ((ViewBase)view).BindToolbar());
     /// <summary>Gets the screen's model and authoritative CanNavigate override.</summary>
     public ViewModelBase ViewModel { get; }
+
     /// <summary>Gets or sets per-screen toolbar overrides; null inherits host defaults.</summary>
-    public NavigationToolbarDefinition? Toolbar
-    { get => (NavigationToolbarDefinition?)GetValue(ToolbarProperty); set => SetValue(ToolbarProperty, value); }
+    [BindableProperty(PropertyChangedMethodName = nameof(ToolbarChanged))]
+    public partial NavigationToolbarDefinition? Toolbar { get; set; }
+
+    private static void ToolbarChanged(BindableObject view, object oldValue, object newValue) =>
+        ((ViewBase)view).BindToolbar();
+
     /// <summary>Gets navigation bound to this entry's origin. Available during initialization and activation.</summary>
     internal ScreenNavigator Navigator { get; set; } = null!;
 

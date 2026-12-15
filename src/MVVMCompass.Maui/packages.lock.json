@@ -4,12 +4,22 @@
     "net11.0": {
       "CommunityToolkit.Maui": {
         "type": "Direct",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "Q53I1sv0yNRP+k1apQD9UdvbMh3y+FFjGfbc9z+BAuSnN2MvkbnwGKub45d7kwfSKT1mFp9/f1HwL35c9Fl0oA==",
+        "requested": "[18.0.0, )",
+        "resolved": "18.0.0",
+        "contentHash": "cwPyZutvDAz/ZeX8zXjppkTmfjcfACY+m+QY2CXRMVOzpSuxNOMvuSRKzJ3bWnPHTpqiCxLwLmZ6UkuukSUq4g==",
         "dependencies": {
-          "CommunityToolkit.Maui.Core": "17.0.0",
-          "Microsoft.Maui.Controls": "11.0.0"
+          "CommunityToolkit.Maui.Core": "18.0.0",
+          "Microsoft.Maui.Controls": "11.0.10"
+        }
+      },
+      "CommunityToolkit.Maui.Core": {
+        "type": "Direct",
+        "requested": "[18.0.0, )",
+        "resolved": "18.0.0",
+        "contentHash": "+QIV5ZuCB4z1tt8+A+BuRxKTRi/bmpxLnZV7u1G4TmKNDlhpszf9ZrfUgkgm4bboaA1najYk54n5MNwA0JEubw==",
+        "dependencies": {
+          "Microsoft.Maui.Core": "11.0.10",
+          "Microsoft.Maui.Essentials": "11.0.10"
         }
       },
       "CommunityToolkit.Mvvm": {
@@ -32,18 +42,9 @@
       },
       "Microsoft.NET.ILLink.Tasks": {
         "type": "Direct",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "gK2aq4XvChj5kvozpPHrkfKkr7zc5Z4xoTrJb4GPZzDEPMlCk0TX632bwY3LsWcX2UVcVRQBBGzsBGC2lq6YhA=="
-      },
-      "CommunityToolkit.Maui.Core": {
-        "type": "Transitive",
-        "resolved": "17.0.0",
-        "contentHash": "z0z6a8xkjIYHG5DAHAL2FRybIMnFhKY5oBLJL0rXWeLjZUYDzFaWMOaTPzGHJrWA0FAReq7sqYQ4x7IZJIXdXA==",
-        "dependencies": {
-          "Microsoft.Maui.Core": "11.0.0",
-          "Microsoft.Maui.Essentials": "11.0.0"
-        }
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "ip8/LkbVXCEuHXMQnySmDfEk0ggxwmpE91sv5gyiDr0V9YHocO2Sy0GqrT6RYunyuIMpIjse5To5t3mom8NtSg=="
       },
       "Microsoft.Extensions.Configuration": {
         "type": "Transitive",
@@ -130,12 +131,22 @@
     "net11.0-android37.0": {
       "CommunityToolkit.Maui": {
         "type": "Direct",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "Q53I1sv0yNRP+k1apQD9UdvbMh3y+FFjGfbc9z+BAuSnN2MvkbnwGKub45d7kwfSKT1mFp9/f1HwL35c9Fl0oA==",
+        "requested": "[18.0.0, )",
+        "resolved": "18.0.0",
+        "contentHash": "cwPyZutvDAz/ZeX8zXjppkTmfjcfACY+m+QY2CXRMVOzpSuxNOMvuSRKzJ3bWnPHTpqiCxLwLmZ6UkuukSUq4g==",
         "dependencies": {
-          "CommunityToolkit.Maui.Core": "17.0.0",
-          "Microsoft.Maui.Controls": "11.0.0"
+          "CommunityToolkit.Maui.Core": "18.0.0",
+          "Microsoft.Maui.Controls": "11.0.10"
+        }
+      },
+      "CommunityToolkit.Maui.Core": {
+        "type": "Direct",
+        "requested": "[18.0.0, )",
+        "resolved": "18.0.0",
+        "contentHash": "+QIV5ZuCB4z1tt8+A+BuRxKTRi/bmpxLnZV7u1G4TmKNDlhpszf9ZrfUgkgm4bboaA1najYk54n5MNwA0JEubw==",
+        "dependencies": {
+          "Microsoft.Maui.Core": "11.0.10",
+          "Microsoft.Maui.Essentials": "11.0.10"
         }
       },
       "CommunityToolkit.Mvvm": {
@@ -158,18 +169,9 @@
       },
       "Microsoft.NET.ILLink.Tasks": {
         "type": "Direct",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "gK2aq4XvChj5kvozpPHrkfKkr7zc5Z4xoTrJb4GPZzDEPMlCk0TX632bwY3LsWcX2UVcVRQBBGzsBGC2lq6YhA=="
-      },
-      "CommunityToolkit.Maui.Core": {
-        "type": "Transitive",
-        "resolved": "17.0.0",
-        "contentHash": "z0z6a8xkjIYHG5DAHAL2FRybIMnFhKY5oBLJL0rXWeLjZUYDzFaWMOaTPzGHJrWA0FAReq7sqYQ4x7IZJIXdXA==",
-        "dependencies": {
-          "Microsoft.Maui.Core": "11.0.0",
-          "Microsoft.Maui.Essentials": "11.0.0"
-        }
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "ip8/LkbVXCEuHXMQnySmDfEk0ggxwmpE91sv5gyiDr0V9YHocO2Sy0GqrT6RYunyuIMpIjse5To5t3mom8NtSg=="
       },
       "GoogleGson": {
         "type": "Transitive",

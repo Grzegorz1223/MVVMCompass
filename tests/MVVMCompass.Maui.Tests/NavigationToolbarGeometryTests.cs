@@ -156,6 +156,34 @@ public sealed partial class UnifiedNavigationTests
         Assert.Equal(55, toolbar.LayoutForTests.HeightRequest);
     }
 
+    [Theory]
+    [InlineData(320, 0)]
+    [InlineData(360, 0)]
+    [InlineData(600, 92)]
+    public async Task Balanced_toolbar_uses_its_own_width_when_the_parent_is_wider(double width, double expectedTrailingSlot)
+    {
+        var root = await Open<Leaf>();
+        var toolbar = root.View.Toolbar;
+        toolbar.HorizontalOptions = LayoutOptions.Center;
+        root.Current!.View.Toolbar = new()
+        {
+            LeadingSlotWidth = 92,
+            CenterContent = new WideToolbarCenter()
+        };
+
+        // Only reserve a matching empty slot when the center still fits.
+        toolbar.WidthRequest = width;
+        ((IView)toolbar).Measure(1330, 56);
+        var columns = toolbar.LayoutForTests.ColumnDefinitions;
+        Assert.Equal(92, columns[0].Width.Value);
+        Assert.Equal(expectedTrailingSlot, columns[2].Width.Value);
+    }
+
+    private sealed class WideToolbarCenter : View
+    {
+        protected override Size MeasureOverride(double widthConstraint, double heightConstraint) => new(258, 21);
+    }
+
     [Fact]
     public void Geometry_rejects_nonfinite_negative_dimensions_and_invalid_modes()
     {

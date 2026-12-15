@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.3.2
+
+**MVVMCompass.Maui now requires Toolkit 18.** The public MVVMCompass API is unchanged. Both packages target .NET 11. Core-only applications have no Toolkit dependency.
+
+### Changes
+
+- Fixed a compact toolbar losing title space when its parent measured it with the full window width. The toolbar now uses its own width to decide whether the title fits between equal side columns.
+- Migrated bindable properties to Toolkit 18's stable `[BindableProperty]` generator. Existing public fields, defaults, validation, and binding modes are preserved.
+- Updated the sample to MAUI 11.0.20. Its new `SegmentedControl` switches between content and equal tab sizing while preserving the selected destination.
+- Added opt-in Mac Catalyst smoke runs and regression coverage for compact toolbars, two-way tab sizing, and immediate nonanimated modal dismissal. The Android toolbar test now waits for native layout before measuring action positions.
+- Updated the repository to .NET SDK 11.0.101, workload set 11.0.101.1, and xUnit 4.0.4. MAUI and compatibility tests can exercise newer consumer dependencies without changing the minimum-version lock files.
+
+### Toolkit 18 migration
+
+When upgrading `MVVMCompass.Maui`, update any direct references to `CommunityToolkit.Maui` and `CommunityToolkit.Maui.Core` to 18.0.0 or later. A direct 17.x reference can block restore with `NU1605`. If you reference `MVVMCompass.Core` directly, update it to 1.3.2 as well. The minimums for `Microsoft.Maui.Controls` (11.0.10) and `CommunityToolkit.Mvvm` (8.4.2) are unchanged.
+
+If your app uses these [Toolkit 18 features](https://github.com/CommunityToolkit/Maui/releases/tag/18.0.0) directly, check the following when upgrading.
+
+- **Popups.** Pass the page or navigation object for the intended window to `ClosePopupAsync`. Handle `PopupNotFoundException` if the window has no popup to close. MVVMCompass continues to close the popup instance it owns and respects navigation guards and native dismissal vetoes.
+- **Touch and animation.** Read `Background` for the current `TouchBehavior` state color. `FadeAnimation.Length` covers both halves of the fade. Double the previous value to preserve the duration. `Opacity` bindings now default to `OneWay`.
+- **Bindings.** For validation behaviors, point `ValuePropertyName` at a bindable property or clear it and bind `Value` directly. `LazyView.HasLazyViewLoaded` now defaults to `OneWayToSource`.
+- **Color formatting.** Toolkit color-to-string methods use invariant formatting when called without a culture. Pass a culture explicitly if your code needs localized output.
+- **Build settings.** Remove obsolete `MCTEXP001` suppressions. If you also use Toolkit Camera or MediaElement on Android, check direct CameraX and Media3 references for package downgrades.
+
+### MAUI version guidance
+
+The sample uses [MAUI 11.0.20](https://github.com/dotnet/maui/releases/tag/11.0.20) for fixes to immediate modal dismissal and platform-initiated navigation on Android. This version also fixes duplicate `Appearing` events, toolbar cleanup on detach, and XAML binding and resource resolution. On iOS and Mac Catalyst, long-press callbacks fire when the gesture is recognized.
+
 ## 1.3.1
 
 - Added typed ViewModel confirmations with `ConfirmationRequest`, cancellation tied to navigation and model lifetime, and a presenter hook for isolated tests. Navigation-authorized guards can confirm for retained hidden screens during bulk removal and root changes.

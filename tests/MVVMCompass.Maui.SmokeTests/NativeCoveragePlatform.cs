@@ -17,16 +17,25 @@ internal static class NativeCoveragePlatform
     internal static Task WaitForPendingUiAsync(VisualElement element)
     {
         var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+#if ANDROID
+        // A dispatcher turn can run before the requested layout. Post back from the
+        // next frame so hit testing sees the new native positions even on a busy device.
+        var view = (Android.Views.View)element.Handler!.PlatformView!;
+        view.PostOnAnimation(new Java.Lang.Runnable(() => view.Post(() => completed.TrySetResult())));
+#else
         // Opening a drawer queues its focus transfer. Scroll only after that
         // transfer, otherwise native focus scrolling overwrites the test scroll.
         element.Dispatcher.Dispatch(() =>
         {
-#if IOS
+#if IOS || MACCATALYST
             ((UIKit.UIView)element.Handler!.PlatformView!).Window?.LayoutIfNeeded();
+#elif WINDOWS
+            ((Microsoft.UI.Xaml.FrameworkElement)element.Handler!.PlatformView!).UpdateLayout();
 #endif
             completed.SetResult();
         });
-        return completed.Task;
+#endif
+        return completed.Task.WaitAsync(TimeSpan.FromSeconds(12));
     }
 
     // A navigation commit can finish before UIKit's keyboard animation. Wait for
@@ -76,7 +85,7 @@ internal static class NativeCoveragePlatform
         int[] location = new int[2]; view.GetLocationOnScreen(location);
         var density = view.Resources!.DisplayMetrics!.Density;
         return new(location[0] / density, location[1] / density, view.Width / density, view.Height / density);
-#elif IOS
+#elif IOS || MACCATALYST
         var view = (UIKit.UIView)element.Handler!.PlatformView!;
         var rect = view.ConvertRectToView(view.Bounds, view.Window);
         return new((double)rect.X, (double)rect.Y, (double)rect.Width, (double)rect.Height);
@@ -100,7 +109,7 @@ internal static class NativeCoveragePlatform
         using var node = ((Android.Views.View)element.Handler!.PlatformView!).CreateAccessibilityNodeInfo();
         var description = node?.ContentDescription?.ToString();
         return string.IsNullOrEmpty(description) ? node?.Text?.ToString() : description;
-#elif IOS
+#elif IOS || MACCATALYST
         return ((UIKit.UIView)element.Handler!.PlatformView!).AccessibilityLabel;
 #elif WINDOWS
         return Microsoft.UI.Xaml.Automation.AutomationProperties.GetName((Microsoft.UI.Xaml.DependencyObject)element.Handler!.PlatformView!);
@@ -113,7 +122,7 @@ internal static class NativeCoveragePlatform
     {
 #if ANDROID
         return ((Android.Views.View)element.Handler!.PlatformView!).Enabled;
-#elif IOS
+#elif IOS || MACCATALYST
         return ((UIKit.UIControl)element.Handler!.PlatformView!).Enabled;
 #elif WINDOWS
         return ((Microsoft.UI.Xaml.Controls.Control)element.Handler!.PlatformView!).IsEnabled;
@@ -126,7 +135,7 @@ internal static class NativeCoveragePlatform
     {
 #if ANDROID
         return ((Android.Views.View)element.Handler!.PlatformView!).IsShown;
-#elif IOS
+#elif IOS || MACCATALYST
         var view = (UIKit.UIView)element.Handler!.PlatformView!;
         if (view.Window == null) return false;
         for (var current = view; current != null; current = current.Superview)
@@ -156,7 +165,7 @@ internal static class NativeCoveragePlatform
         using var down = Android.Views.MotionEvent.Obtain(now, now, Android.Views.MotionEventActions.Down, x, y, 0);
         using var up = Android.Views.MotionEvent.Obtain(now, now + 10, Android.Views.MotionEventActions.Up, x, y, 0);
         root.DispatchTouchEvent(down); root.DispatchTouchEvent(up);
-#elif IOS
+#elif IOS || MACCATALYST
         var view = (UIKit.UIView)target.Handler!.PlatformView!;
         var point = Bounds(target).Center;
         var hit = view.Window!.HitTest(new CoreGraphics.CGPoint(point.X, point.Y), null);
@@ -207,10 +216,10 @@ internal static class NativeCoveragePlatform
         var density = view.Resources!.DisplayMetrics!.Density;
         check(toolbar.Top >= insets.Top / density - 1, "toolbar clears Android status bar and cutout");
         check(bottom <= (activity.Window!.DecorView!.Height - insets.Bottom) / density + 1, "footer clears Android system navigation area");
-#elif IOS
+#elif IOS || MACCATALYST
         var window = ((UIKit.UIView)context.View.Handler!.PlatformView!).Window!;
-        check(toolbar.Top >= (double)window.SafeAreaInsets.Top - 1, "toolbar clears iOS safe-area top");
-        check(bottom <= (double)(window.Bounds.Height - window.SafeAreaInsets.Bottom) + 1, "footer clears iOS home-indicator area");
+        check(toolbar.Top >= (double)window.SafeAreaInsets.Top - 1, "toolbar clears the top safe area");
+        check(bottom <= (double)(window.Bounds.Height - window.SafeAreaInsets.Bottom) + 1, "footer clears the bottom safe area");
 #elif WINDOWS
         var root = (Microsoft.UI.Xaml.FrameworkElement)((Microsoft.UI.Xaml.FrameworkElement)context.View.Handler!.PlatformView!).XamlRoot.Content;
         check(toolbar.Top >= 0 && bottom <= root.ActualHeight + 1, "toolbar and footer remain inside Windows client area");

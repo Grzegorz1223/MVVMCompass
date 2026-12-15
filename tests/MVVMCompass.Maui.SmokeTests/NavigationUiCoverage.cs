@@ -136,7 +136,7 @@ internal sealed partial class UnifiedNativeCoverage
             return label;
         });
         owner.SelectedFlyoutItemTemplate = owner.UnselectedFlyoutItemTemplate = template;
-        Success(await model.ReplaceItems([new(typeof(DocumentViewModel), "Personal", "personal"),
+        Success(await model.ReplaceItems((NavigationItem[])[new(typeof(DocumentViewModel), "Personal", "personal"),
             .. Enumerable.Range(0, 18).Select(index => new NavigationItem(typeof(DocumentViewModel), "Destination " + index, "item-" + index))]),
             "UI: populate scrollable flyout");
         var entry = new Entry { Text = "Background editor" };
@@ -238,10 +238,7 @@ internal sealed partial class UnifiedNativeCoverage
                 toolbar.FlowDirection = direction;
                 toolbar.HorizontalOptions = LayoutOptions.Center;
                 toolbar.WidthRequest = width;
-                second.IsVisible = false;
-                await Until(() => StableActions(toolbar).Length == 1);
-                await Task.Delay(80);
-                var baseline = Snapshot();
+                var baseline = await SetActionsAndMeasureAsync(false);
                 var maximumLeadingDelta = 0d;
                 var maximumTrailingDelta = 0d;
                 var maximumCenterDelta = Math.Abs(baseline.Center - baseline.ToolbarCenter);
@@ -249,14 +246,8 @@ internal sealed partial class UnifiedNativeCoverage
 
                 for (var cycle = 0; cycle < 50; cycle++)
                 {
-                    second.IsVisible = true;
-                    await Until(() => StableActions(toolbar).Length == 2);
-                    await Task.Delay(16);
-                    Record(Snapshot());
-                    second.IsVisible = false;
-                    await Until(() => StableActions(toolbar).Length == 1);
-                    await Task.Delay(16);
-                    Record(Snapshot());
+                    Record(await SetActionsAndMeasureAsync(true));
+                    Record(await SetActionsAndMeasureAsync(false));
                 }
 
                 var mode = custom ? "custom" : "default";
@@ -275,14 +266,23 @@ internal sealed partial class UnifiedNativeCoverage
                     minimumTarget = Math.Min(minimumTarget, Math.Min(sample.LeadingSize, sample.ActionSize));
                 }
 
-                ToolbarBounds Snapshot()
+                async Task<ToolbarBounds> SetActionsAndMeasureAsync(bool showSecond)
                 {
+                    second.IsVisible = showSecond;
+                    var expected = showSecond ? 2 : 1;
+                    await Until(() => StableActions(toolbar).Length == expected);
+                    // Visibility bindings update before native layout. Sample the next layout
+                    // once, so a real shift in either direction is still recorded.
+                    await NativeCoveragePlatform.WaitForPendingUiAsync(toolbar);
+                    var visible = StableActions(toolbar);
+                    if (visible.Length != expected || visible.Any(button => !NativeCoveragePlatform.Visible(button)))
+                        throw new InvalidOperationException($"Expected {expected} visible toolbar actions after layout at {width} DIP.");
                     var bar = NativeCoveragePlatform.Bounds(toolbar);
                     var leading = custom
                         ? Descendants(toolbar).OfType<Button>().Single(button => button.AutomationId == "stable-leading")
                         : Descendants(toolbar).OfType<Button>().Single(button => button.BindingContext is not ToolbarButton);
                     var leadingBounds = NativeCoveragePlatform.Bounds(leading);
-                    var actionBounds = StableActions(toolbar).Select(NativeCoveragePlatform.Bounds).ToArray();
+                    var actionBounds = visible.Select(NativeCoveragePlatform.Bounds).ToArray();
                     var center = custom ? NativeCoveragePlatform.Bounds(customCenter!)
                         : NativeCoveragePlatform.Bounds(Descendants(toolbar).OfType<Label>().Single(label => label.Text == "Stable"));
                     return direction == FlowDirection.RightToLeft

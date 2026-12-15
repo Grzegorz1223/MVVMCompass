@@ -12,7 +12,7 @@ public sealed class ModalTabsProbeView(ModalTabsProbeModel model) : TabbedViewBa
 
 public sealed class FlyoutTabProbeModel(INavigationService navigation, DemoResource resource) : DemoViewModel(navigation, resource)
 {
-    public override async Task BeforeFirstShown() => await Apply(SetTabs([
+    public override async Task BeforeFirstShown() => await Apply(SetTabs((NavigationItem[])[
         new(typeof(FlyoutDemoViewModel), "Workspace", "workspace"), new(typeof(DocumentViewModel), "Other", "other")]));
 }
 public sealed class FlyoutTabProbeView(FlyoutTabProbeModel model) : TabbedViewBase<FlyoutTabProbeModel>(model);
@@ -28,7 +28,7 @@ internal sealed partial class UnifiedNativeCoverage
             Success(await factory.SetRoot<TabsDemoViewModel>(host.Window), "tabs: deferred initialization root");
             var root = Root;
             var parent = (TabsDemoViewModel)root.Current!.ViewModel;
-            Success(await parent.ReplaceItems([new(typeof(DocumentViewModel), "Inbox", "inbox"),
+            Success(await parent.ReplaceItems((NavigationItem[])[new(typeof(DocumentViewModel), "Inbox", "inbox"),
                 new(typeof(DeferredDestinationModel), "Warning", "warning", new() { ["stage"] = stage })]), "tabs: deferred initialization membership");
             var count = probe.Opened.Count;
             Success(await parent.Navigation.Select("warning"), "tabs: activate warning tab from " + stage);
@@ -117,13 +117,52 @@ internal sealed partial class UnifiedNativeCoverage
         await CaptureUiAsync("shared-tabs-desktop-slots");
     }
 
+    private static async Task<(Rect First, Rect Second)> WaitForTabGapAsync(
+        Button[] buttons, bool horizontal, double expected, string name)
+    {
+        // The selector can already have a size while the native children still use the previous spacing.
+        Rect first = default, second = default;
+        var gap = double.NaN;
+        try
+        {
+            await Until(() =>
+            {
+                if (buttons.Any(button => button.Handler?.PlatformView == null)) return false;
+                first = NativeCoveragePlatform.Bounds(buttons[0]);
+                second = NativeCoveragePlatform.Bounds(buttons[1]);
+                gap = horizontal ? Math.Max(first.Left, second.Left) - Math.Min(first.Right, second.Right)
+                    : Math.Max(first.Top, second.Top) - Math.Min(first.Bottom, second.Bottom);
+                return first.Width > 0 && first.Height > 0 && second.Width > 0 && second.Height > 0
+                    && Math.Abs(gap - expected) <= 2;
+            });
+        }
+        catch (TimeoutException error)
+        {
+            throw new TimeoutException($"{name}: expected {expected} DIP gap, got {gap} ({first}, {second})", error);
+        }
+        return (first, second);
+    }
+
     private async Task TabStripSettingsAsync(MauiNavigationHostFactory factory)
     {
         Success(await factory.SetRoot<TabsDemoViewModel>(host.Window), "tabs: strip settings root");
         var root = Root; var owner = (TabsDemoView)root.Current!.View; var child = root.Current.Children!;
+        var sizingControl = Descendants(owner.SharedContent!).OfType<CommunityToolkit.Maui.Views.SegmentedControl>().Single();
+        await Ready(sizingControl);
+        var initial = child.Current;
+        sizingControl.SelectedIndex = (int)TabItemSizing.Equal;
+        await Until(() => owner.TabItemSizing == TabItemSizing.Equal);
+        Check(owner.ViewModel.ItemSizing == TabItemSizing.Equal, "tabs: sizing segment updates the bound tab strip");
+        owner.ViewModel.SharedPosition = SharedContentPosition.Bottom;
+        await Ready(sizingControl);
+        Check(sizingControl.SelectedIndex == (int)TabItemSizing.Equal && owner.TabItemSizing == TabItemSizing.Equal,
+            "tabs: moving shared controls preserves the selected segment");
+        owner.ViewModel.ItemSizing = TabItemSizing.Content;
+        await Until(() => sizingControl.SelectedIndex == (int)TabItemSizing.Content);
+        Check(ReferenceEquals(initial, child.Current), "tabs: updating the sizing segment retains the selected destination");
         owner.SharedContent = null; owner.TabBarCenterContent = null; owner.TabBarTrailingContent = null;
         owner.HorizontalOptions = LayoutOptions.Center;
-        Success(await owner.ViewModel.ReplaceItems([
+        Success(await owner.ViewModel.ReplaceItems((NavigationItem[])[
             new(typeof(DocumentViewModel), "Inbox", "inbox"), new(typeof(DocumentViewModel), "Archive", "archive"),
             new(typeof(DocumentViewModel), "Hidden", "hidden") { IsVisible = false }]), "tabs: compact strip membership");
         root.View.Resources.Add(new Style(typeof(Button)) { Setters =
@@ -151,14 +190,11 @@ internal sealed partial class UnifiedNativeCoverage
             owner.SelectedTabItemTemplate = owner.UnselectedTabItemTemplate = template;
             var horizontal = position is TabBarPosition.Top or TabBarPosition.Bottom;
             var selector = horizontal ? child.View.TabSelector : child.View.RailSelector;
-            await Ready(selector); await Task.Delay(50);
+            await Ready(selector);
             var buttons = Descendants(selector).OfType<Button>().Where(button => button.AutomationId?.StartsWith("destination-") == true).ToArray();
             Check(buttons.Length == 2, name + ": hidden tab has no native target");
-            var first = NativeCoveragePlatform.Bounds(buttons[0]); var second = NativeCoveragePlatform.Bounds(buttons[1]);
+            var (first, second) = await WaitForTabGapAsync(buttons, horizontal, 9, name);
             var bounds = NativeCoveragePlatform.Bounds(selector);
-            var gap = horizontal ? Math.Max(first.Left, second.Left) - Math.Min(first.Right, second.Right)
-                : Math.Max(first.Top, second.Top) - Math.Min(first.Bottom, second.Bottom);
-            Check(Math.Abs(gap - 9) <= 2, name + $": native item gap is 9 DIP ({gap})");
             Check(first.Width >= 43 && first.Height >= 43 && second.Width >= 43 && second.Height >= 43,
                 name + ": native targets retain minimum size");
             Check(buttons.All(button => button.HeightRequest != 88 && button.MinimumWidthRequest == 44 && button.CornerRadius == 0),
@@ -169,13 +205,9 @@ internal sealed partial class UnifiedNativeCoverage
             Check(NativeCoveragePlatform.Label(archive)?.Contains("Archive") == true, name + ": native accessibility label");
             var handler = archive.Handler; var content = selector.Content; var retained = child.Current;
             owner.TabBarPadding = 0; owner.TabItemSpacing = 0;
-            await Task.Delay(35);
+            await WaitForTabGapAsync(buttons, horizontal, 0, name);
             Check(ReferenceEquals(handler, archive.Handler) && ReferenceEquals(content, selector.Content) && ReferenceEquals(retained, child.Current),
                 name + ": zero settings preserve native handlers, scroller and model");
-            first = NativeCoveragePlatform.Bounds(buttons[0]); second = NativeCoveragePlatform.Bounds(buttons[1]);
-            gap = horizontal ? Math.Max(first.Left, second.Left) - Math.Min(first.Right, second.Right)
-                : Math.Max(first.Top, second.Top) - Math.Min(first.Bottom, second.Bottom);
-            Check(Math.Abs(gap) <= 2, name + ": zero gap is rendered");
             NativeCoveragePlatform.TapAt(archive);
             await Until(() => child.SelectedDestinationId == "archive" && !root.IsNavigating);
             Check(!root.View.IsBusyPresented, name + ": tab input requests no loader");
